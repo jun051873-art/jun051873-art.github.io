@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eaece3">
+  <meta name="robots" content="noindex">
+  <title>撿樹枝｜管理工作室</title>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="admin.css?v=6">
+  <script defer src="defaults.js?v=6"></script>
+  <script defer src="settings.js?v=6"></script>
+  <script defer src="audio.js?v=6"></script>
+  <script defer src="admin.js?v=6"></script>
+</head>
+<body>
+  <header>
+    <h1>撿樹枝 · 管理工作室</h1>
+    <p id="published">正在讀取正式版設定</p>
+  </header>
+  <main class="layout">
+    <div class="editing">
+      <section class="box">
+        <h2>遊戲設定</h2>
+        <div class="fields">
+          <label>遊戲名稱<input data-root="gameTitle" maxlength="80"></label>
+          <label>首頁副標題<input data-root="gameSubtitle" maxlength="120"></label>
+          <label>預設生成秒數<input type="number" min="1" max="600" data-root="spawnSeconds"></label>
+          <label>預設堆積上限<input type="number" min="1" max="400" data-root="maxGround"></label>
+          <label>音樂音量 <output id="musicLevel"></output><input type="range" min="0" max="100" data-root="musicVolume"></label>
+          <label>音效音量 <output id="fxLevel"></output><input type="range" min="0" max="100" data-root="fxVolume"></label>
+          <label class="check"><input type="checkbox" data-root="musicDefault">新玩家預設開音樂</label>
+          <label class="check"><input type="checkbox" data-root="soundDefault">新玩家預設開音效</label>
+        </div>
+      </section>
+      <section class="box">
+        <h2>場景</h2>
+        <label>編輯場景<select id="scenes"></select></label>
+        <div class="fields">
+          <label>場景名稱<input data-scene="name" maxlength="80"></label>
+          <label>地點名稱<input data-scene="place" maxlength="80"></label>
+          <label>撿拾物品名稱<input data-scene="object" maxlength="60"></label>
+          <label>解鎖所需累積次數<input type="number" min="0" data-scene="unlock"></label>
+          <label>物品形狀<select data-scene="shape"></select></label>
+          <label>物品尺寸<input type="number" min="18" max="72" data-scene="size"></label>
+          <label>生成秒數<input type="number" min="1" max="600" data-scene="spawnSeconds" placeholder="沿用預設"></label>
+          <label>堆積上限<input type="number" min="1" max="400" data-scene="maxGround" placeholder="沿用預設"></label>
+          <label>背景風格<select data-scene="tone"></select></label>
+          <label>音效材質<select data-scene="sound"></select></label>
+          <label>固定旋律<select data-scene="track"></select></label>
+          <label>旋律顯示名稱<input data-scene="music" maxlength="80"></label>
+        </div>
+        <fieldset>
+          <legend>自訂背景色</legend>
+          <label class="check"><input type="checkbox" id="customPalette">使用自訂配色</label>
+          <div class="colors">
+            <label>深色<input type="color" data-color="0"></label>
+            <label>中色<input type="color" data-color="1"></label>
+            <label>淺色<input type="color" data-color="2"></label>
+          </div>
+        </fieldset>
+        <label>撿拾時的偶爾提示<input data-scene="message" maxlength="160"></label>
+        <div class="actions">
+          <button id="testMusic" type="button">播放旋律</button>
+          <button id="testSound" type="button">試聽撿拾聲</button>
+        </div>
+        <p id="audioStatus" role="status"></p>
+      </section>
+      <details class="box" id="collectionEditor">
+        <summary>里程碑與收藏品</summary>
+        <div id="milestones"></div>
+        <div class="actions">
+          <button id="addM" type="button">新增里程碑</button>
+          <button id="sortM" type="button">按門檻排序</button>
+        </div>
+      </details>
+    </div>
+    <aside>
+      <section class="box preview-box" id="previewBox">
+        <h2>玩家端試玩</h2>
+        <p>下方畫面使用目前草稿，試玩不會改動正式紀錄。</p>
+        <iframe id="preview" title="玩家端草稿即時試玩" src="./?preview=1" allow="autoplay"></iframe>
+      </section>
+      <section class="box" id="release">
+        <h2>草稿與正式發布</h2>
+        <p>這個編輯頁可公開開啟，草稿留在這台裝置。正式發布由 GitHub 帳號的儲存庫權限驗證。</p>
+        <div class="actions">
+          <button id="download" type="button">下載草稿備份</button>
+          <button id="restore" type="button">還原設定備份</button>
+          <button id="reload" type="button">讀取正式版</button>
+          <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p>先產生發布設定，再到 GitHub 登入並提交 <code>config.json</code>。也可複製設定，直接貼進 GitHub 的編輯器。</p>
+        <div class="actions">
+          <button class="primary" id="prepare" type="button">產生發布設定</button>
+          <button id="downloadRelease" type="button" disabled>下載 config.json</button>
+          <button id="copyRelease" type="button" disabled>複製發布設定</button>
+        </div>
+        <textarea id="releaseText" aria-label="發布設定內容" readonly hidden></textarea>
+        <p class="release-links">
+          <a href="https://github.com/jun051873-art/jun051873-art.github.io/edit/main/pick-twigs/config.json" target="_blank" rel="noopener">前往 GitHub 編輯與發布</a>
+          <a href="https://github.com/jun051873-art/jun051873-art.github.io/commits/main/pick-twigs/config.json" target="_blank" rel="noopener">查看正式提交紀錄</a>
+        </p>
+        <h3>這台裝置的發布設定紀錄</h3>
+        <ol id="history"></ol>
+      </section>
+    </aside>
+    <footer>
+      <p id="status" role="status">讀取中</p>
+      <div class="actions">
+        <button id="saveDraft" class="primary" type="button">儲存草稿</button>
+        <a href="#previewBox">試玩</a>
+        <a href="#release">前往發布</a>
+        <a href="./">客人入口</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

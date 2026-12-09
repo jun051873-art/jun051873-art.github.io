@@ -1,0 +1,144 @@
+(() => {
+  // Pitch offsets, including rests, are fixed for each composition.
+  const tracks = {
+    forest:[196,.83,[0,2,4,null,7,4,2,null,0,-3,0,2,4,null,2,null,0,4,7,null,9,7,4,null,2,4,2,null,0,-3,0,null],[0,5,-3,7,0,-5,5,0]],
+    coast:[174.61,.91,[0,null,4,7,9,null,7,4,2,null,0,2,4,null,0,null,-3,0,4,null,7,9,7,null,4,2,0,null,-3,0,null,null],[0,7,5,0,-3,5,7,0]],
+    mountain:[164.81,1.06,[0,null,2,null,5,7,null,5,2,null,-2,0,-5,null,-2,null,2,5,null,7,10,null,7,5,2,null,0,null,-2,0,null,null],[0,-5,-2,-7,5,0,-5,0]],
+    garden:[220,.79,[0,3,null,5,7,null,5,3,0,null,-2,0,3,5,null,null,8,7,5,null,3,5,7,null,5,3,0,null,-2,0,null,null],[0,3,-2,5,3,-2,5,0]],
+    snow:[185,1.09,[0,null,7,null,9,null,7,2,0,null,-5,null,-3,0,null,null,5,null,7,null,12,null,7,5,2,null,0,null,-3,-5,0,null],[0,-5,-3,5,0,5,-5,0]],
+    sky:[261.63,.86,[0,4,null,9,11,null,9,7,4,0,null,2,7,null,11,null,14,11,7,null,9,7,4,null,2,4,7,null,4,2,0,null],[0,4,-3,7,2,-3,5,0]],
+    desert:[196,.99,[0,2,3,null,7,3,2,null,0,null,-2,0,-5,null,-2,null,0,2,5,null,3,2,0,null,-2,0,3,null,2,-2,0,null],[0,-5,-2,3,0,5,-2,0]],
+    moon:[146.83,1.15,[0,null,5,7,null,12,null,7,5,null,2,0,-3,null,2,null,7,null,10,12,14,null,12,10,7,null,5,null,2,0,null,null],[0,5,-3,0,7,-2,5,0]],
+    stars:[174.61,.88,[0,3,null,7,10,null,7,3,0,null,-2,3,7,null,12,null,10,7,3,null,5,7,10,null,7,5,3,null,0,-2,0,null],[0,3,-2,5,3,7,-2,0]],
+    cosmos:[196,1.1,[0,null,4,7,12,null,9,7,4,null,0,2,7,null,11,null,14,12,7,null,9,null,7,4,2,null,4,null,7,2,0,null],[0,-3,5,7,2,-3,5,0]]
+  };
+  const materials = {
+    wood:[930,190,.12,.43,'triangle',.58], shell:[2090,630,.17,.36,'sine',1.47],
+    stone:[690,140,.15,.48,'triangle',.68], leaf:[2500,360,.22,.34,'sine',.78],
+    cone:[540,170,.24,.48,'triangle',.67], chime:[1760,740,.31,.22,'sine',1.50],
+    pebble:[1250,325,.13,.40,'triangle',1.27], space:[450,120,.30,.37,'sine',.61],
+    star:[2300,900,.24,.19,'sine',1.34], glass:[1620,570,.31,.32,'sine',1.67]
+  };
+  let context, master, effects, noiseBuffer, musicBus, playing, timer, next, beat, lastFx = -1;
+
+  function init() {
+    if (context) return;
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) throw Error('Web Audio unavailable');
+    context = new Audio();
+    master = context.createDynamicsCompressor();
+    master.threshold.value = -12;
+    master.ratio.value = 4;
+    master.connect(context.destination);
+    effects = context.createGain();
+    effects.connect(master);
+    noiseBuffer = context.createBuffer(1, Math.ceil(context.sampleRate * .35), context.sampleRate);
+    const samples = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    // Start a silent buffer while the original user gesture is still active.
+    const primer = context.createBufferSource();
+    primer.buffer = context.createBuffer(1, 1, context.sampleRate);
+    primer.connect(context.destination);
+    primer.start();
+  }
+  async function resume() {
+    try {
+      init();
+      if (context.state !== 'running') {
+        let timeout;
+        try {
+          await Promise.race([context.resume(), new Promise(resolve => { timeout = setTimeout(resolve, 700); })]);
+        } finally { clearTimeout(timeout); }
+      }
+      return context.state === 'running';
+    } catch { return false; }
+  }
+  function voice(bus, t, hz, duration, gain, type = 'sine', attack = .025, end = hz) {
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(hz, t);
+    oscillator.frequency.exponentialRampToValueAtTime(end, t + duration);
+    envelope.gain.setValueAtTime(.0001, t);
+    envelope.gain.exponentialRampToValueAtTime(Math.max(.0001, gain), t + attack);
+    envelope.gain.exponentialRampToValueAtTime(.0001, t + duration);
+    oscillator.connect(envelope);
+    envelope.connect(bus);
+    oscillator.start(t);
+    oscillator.stop(t + duration + .008);
+  }
+  function pick(kind, volume) {
+    if (context?.state !== 'running' || !volume || context.currentTime - lastFx < .036) return;
+    lastFx = context.currentTime;
+    const t = context.currentTime + .009;
+    const [mid, pitch, length, gain, wave, ratio] = materials[kind] || materials.wood;
+    const hz = pitch * (.95 + Math.random() * .1);
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const envelope = context.createGain();
+    source.buffer = noiseBuffer;
+    filter.type = 'bandpass';
+    filter.frequency.value = mid;
+    filter.Q.value = .75;
+    effects.gain.setValueAtTime(volume / 100, t);
+    envelope.gain.setValueAtTime(.0001, t);
+    envelope.gain.exponentialRampToValueAtTime(gain * .75, t + .011);
+    envelope.gain.exponentialRampToValueAtTime(.0001, t + length * .87);
+    source.connect(filter);
+    filter.connect(envelope);
+    envelope.connect(effects);
+    source.start(t);
+    source.stop(t + length);
+    voice(effects, t, hz, length, gain * (kind === 'leaf' ? .12 : .51), wave, .012, hz * (ratio < 1 ? ratio : .997));
+    if (ratio > 1) voice(effects, t + .022, hz * ratio, length * 1.4, gain * .20, 'sine', .022);
+    if (kind === 'cone' || kind === 'pebble') voice(effects, t + .046, hz * .88, .10, gain * .16, wave, .01);
+  }
+  function tick() {
+    if (context.state !== 'running' || !playing) return;
+    if (next < context.currentTime) next = context.currentTime + .035;
+    const [root, step, notes, bass] = tracks[playing];
+    while (next < context.currentTime + .22) {
+      const index = beat % notes.length;
+      const semi = notes[index];
+      if (semi !== null) {
+        const hz = root * 2 ** (semi / 12);
+        voice(musicBus, next, hz, step * 1.55, .13, 'sine', .035);
+        voice(musicBus, next + .005, hz * 2, step * .74, .023, 'sine', .018);
+      }
+      if (index % 4 === 0) {
+        const hz = root * 2 ** (bass[index / 4] / 12);
+        voice(musicBus, next, hz / 2, step * 3.95, .10, 'sine', .24);
+        voice(musicBus, next, hz * 1.5, step * 3.86, .036, 'sine', .29);
+      }
+      next += step;
+      beat++;
+    }
+  }
+  function stop() {
+    clearInterval(timer);
+    playing = null;
+    if (!musicBus) return;
+    const retiring = musicBus;
+    musicBus = null;
+    retiring.gain.setTargetAtTime(.0001, context.currentTime, .037);
+    setTimeout(() => retiring.disconnect(), 240);
+  }
+  function music(track, volume) {
+    if (context?.state !== 'running' || !tracks[track]) return;
+    if (playing === track) return;
+    stop();
+    musicBus = context.createGain();
+    musicBus.gain.value = volume / 100 * .54;
+    musicBus.connect(master);
+    playing = track;
+    beat = 0;
+    next = context.currentTime + .035;
+    tick();
+    timer = setInterval(tick, 85);
+  }
+  function pause() {
+    stop();
+    if (context?.state === 'running') context.suspend().catch(() => {});
+  }
+  window.TwigAudio = {resume, music, pick, stop, pause, running:() => context?.state === 'running'};
+})();

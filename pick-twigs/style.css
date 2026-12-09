@@ -1,0 +1,38 @@
+:root{--ink:#f3f3e6;--glass:rgba(21,36,35,.51);--line:rgba(238,244,223,.25);--accent:#d6e5bf}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overscroll-behavior:none}body{font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',sans-serif;background:#344a41;color:var(--ink)}button,input,select,textarea{font:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.game{overflow:hidden;touch-action:none}#world{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#vignette{pointer-events:none;position:fixed;inset:0;background:linear-gradient(180deg,#17251a30 0%,transparent 28%,transparent 69%,#17251a38 100%)}.top{position:fixed;top:calc(env(safe-area-inset-top) + 20px);left:12px;right:12px;text-align:center;pointer-events:none;text-shadow:0 2px 6px #1e282880}.title{font-size:clamp(23px,6vw,32px);font-weight:450;letter-spacing:.2em}.tagline{font-size:12px;margin:11px 0 12px;opacity:.86;letter-spacing:.08em}.buttons{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;pointer-events:auto}.chip{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(15px);border-radius:99px;color:#eff3e7;padding:10px 13px;font-size:12px;min-height:40px}.chip.active{background:rgba(227,236,201,.91);color:#284438}.chip svg{vertical-align:-3px;margin-right:3px}.place{font-size:12px;margin-top:12px;opacity:.89}.hint{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 165px);left:15px;right:15px;text-align:center;pointer-events:none;font-size:13px;opacity:0;transition:opacity .6s;text-shadow:0 2px 6px #152722;line-height:1.6}.hint.show{opacity:1}.bottom{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 22px);left:0;right:0;text-align:center;text-shadow:0 2px 6px #1f3030aa;pointer-events:none}.count{font-weight:300;font-size:clamp(45px,12vw,65px);font-variant-numeric:tabular-nums;line-height:1.05}.unit{font-size:12px;letter-spacing:.12em;margin:9px 0 13px}.ground{font-size:12px;opacity:.87}.next{margin-top:9px;font-size:11px;opacity:.85}.modal-layer{position:fixed;inset:0;z-index:10;background:#15261bc7;display:none;place-items:center;padding:20px;overflow:auto;overscroll-behavior:contain}.modal-layer.open{display:grid}.modal{width:min(420px,100%);max-height:85dvh;overflow:auto;background:#f2f0e4;color:#273a34;border-radius:23px;padding:23px;box-shadow:0 20px 60px #101a1b66}.modal h2{font-weight:500;margin:0 0 9px;font-size:21px}.modal p{font-size:13px;line-height:1.8;color:#526255}.modal .close{width:100%;border:0;border-radius:14px;background:#405c4d;color:#fff;padding:12px;margin-top:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:13px;border:1px solid #d8ded0;background:#fffef9;border-radius:14px;text-align:left;min-height:100px;color:#314b3e}.card:disabled{opacity:.47}.card strong{display:block;font-size:14px;margin:5px 0 7px}.card small{font-size:11px;color:#758277}.meta{font-size:12px;color:#64746a}.achievement{display:flex;gap:12px;align-items:center;padding:12px;border-bottom:1px solid #d8dfd0}.symbol{width:45px;height:45px;background:#e1e8d9;border-radius:13px;display:grid;place-items:center;font-size:23px;flex-shrink:0}.achievement strong{font-size:14px}.achievement p{margin:3px 0;font-size:11px}.achievement.locked{opacity:.36}.milestone{position:fixed;z-index:20;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 30px);background:#eeeede;color:#2f4636;border-radius:20px;padding:18px;box-shadow:0 12px 30px #1c2d2880;display:none;text-align:center}.milestone.show{display:block}.milestone b{font-size:19px;font-weight:500}.milestone p{font-size:12px}.milestone button{border:0;border-radius:12px;background:#405b48;color:white;padding:10px 22px}
+
+/* Keep the controls within thumb reach and give the canvas the middle of the screen. */
+.game {touch-action:auto}
+#world {touch-action:pinch-zoom}
+#vignette {background:linear-gradient(180deg,#152923ae 0%,transparent 30%,transparent 58%,#162521b7 100%)}
+.top {top:calc(env(safe-area-inset-top) + clamp(12px,4vh,32px))}
+.title {margin:0;font-weight:500}
+.tagline {margin:8px 0}
+.place {margin-top:8px}
+#previewFlag {display:inline-block;margin-top:6px;border-radius:99px;background:#233c34b8;padding:4px 9px;font-size:10px}
+#previewFlag[hidden] {display:none}
+.bottom {bottom:calc(env(safe-area-inset-bottom) + 10px);padding:0 8px}
+.bottom .buttons {gap:5px;margin:10px auto 0;max-width:430px}
+.chip {min-height:44px;padding:8px clamp(7px,2vw,13px);white-space:nowrap;background:#263b34e6}
+.chip.icon {min-width:38px;font-size:17px}
+.count {font-size:clamp(37px,10vw,58px)}
+.unit {margin:4px 0 6px}
+.hint {bottom:calc(env(safe-area-inset-bottom) + 161px)}
+.modal-layer {touch-action:pan-y;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.modal {max-height:86vh;max-height:86dvh;padding:18px}
+.modal > .card {margin-top:10px;min-height:44px;width:100%}
+.card span {font-size:19px}
+.card {overflow-wrap:anywhere}
+.achievement.locked {opacity:1;color:#68786d}
+.achievement.locked .symbol {background:#e7e8e0;color:#6a7768}
+.game button:focus-visible {outline-color:#b69554}
+@media(max-height:570px){
+  .top {top:calc(env(safe-area-inset-top) + 7px)}
+  .tagline {margin:3px 0}
+  .bottom .buttons {margin-top:5px}
+  .count {font-size:35px}
+  .hint {bottom:calc(env(safe-area-inset-bottom) + 128px)}
+}
+@media(prefers-reduced-motion:reduce){.hint{transition:none}}
+
+.hint {white-space:pre-line}
+.hint.show {background:#21382ed9;border-radius:15px;padding:7px 13px;width:fit-content;max-width:calc(100% - 30px);margin-inline:auto}
