@@ -22,3 +22,7 @@
 ## 本機檢查
 
 從儲存庫根目錄執行 `python3 -m http.server 8000`，開啟 `http://localhost:8000/pick-twigs/`。管理工作室在相同路徑的 `admin.html`。
+
+## v7 LINE 雲端擴充
+
+LINE Login、LIFF 在地關閉、分享及 Firebase 伺服器設定請見 [雲端部署說明](cloud/README.md)。上線前以正式 LINE 帳號及兩台手機驗證授權、遷移、離線重送與換機。

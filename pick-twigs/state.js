@@ -12,9 +12,13 @@
       progress[scene] = count(raw.progress?.[scene]);
     }
     const earned = Object.create(null);
+    const events = Object.create(null);
+    for (const [key, at] of Object.entries(raw.events ?? {}).slice(0, 320)) {
+      if (id(key) && count(at)) events[key] = time(at);
+    }
     for (const [key, reward] of Object.entries(raw.earned ?? {}).slice(0, 2000)) {
       if (id(key) && reward && typeof reward === 'object') {
-        earned[key] = {at:count(reward.at), title:text(reward.title), item:text(reward.item), description:text(reward.description, '', 300)};
+        earned[key] = {at:count(reward.at), title:text(reward.title), item:text(reward.item), description:text(reward.description, '', 300), earnedAt:count(reward.earnedAt) ? time(reward.earnedAt) : 0};
       }
     }
     if (Array.isArray(raw.claimed)) {
@@ -27,7 +31,7 @@
     }
     return {
       format:'pick-twigs-save', version:1, total:count(raw.total), scene:tokens.includes(raw.scene) ? raw.scene : 'forest',
-      ground, earned, progress, unlocked: [...new Set(['forest', ...(Array.isArray(raw.unlocked) ? raw.unlocked.filter(value => tokens.includes(value)) : [])])],
+      ground, earned, events, progress, unlocked: [...new Set(['forest', ...(Array.isArray(raw.unlocked) ? raw.unlocked.filter(value => tokens.includes(value)) : [])])],
       music: typeof raw.music === 'boolean' ? raw.music : config.musicDefault,
       fx: typeof raw.fx === 'boolean' ? raw.fx : config.soundDefault,
       woodland:count(raw.woodland), woodlandPicks:count(raw.woodlandPicks), visits:count(raw.visits)
@@ -37,14 +41,14 @@
     try { return JSON.parse(localStorage.getItem(name)); }
     catch { return null; }
   }
-  function unlock(state, config) {
+  function unlock(state, config, observedAt = 0) {
     for (const scene of config.scenes) {
       if (state.total >= scene.unlock && !state.unlocked.includes(scene.id)) state.unlocked.push(scene.id);
     }
     const rewards = [];
     for (const milestone of config.milestones) {
       if (state.total < milestone.at || state.earned[milestone.id]) continue;
-      state.earned[milestone.id] = {...milestone};
+      state.earned[milestone.id] = {...milestone,earnedAt:observedAt};
       rewards.push(milestone);
     }
     return rewards;
@@ -76,7 +80,14 @@
   function merge(state, incoming) {
     state.total = Math.max(state.total, incoming.total);
     state.unlocked = [...new Set([...state.unlocked, ...incoming.unlocked])];
-    state.earned = Object.assign(Object.create(null), incoming.earned, state.earned);
+    for (const [key,reward] of Object.entries(incoming.earned)) {
+      const previous=state.earned[key];
+      if (!previous) state.earned[key]=reward;
+      else if (reward.earnedAt && (!previous.earnedAt || reward.earnedAt<previous.earnedAt)) previous.earnedAt=reward.earnedAt;
+    }
+    for (const [key,at] of Object.entries(incoming.events)) {
+      if (!state.events[key] || at<state.events[key]) state.events[key]=at;
+    }
     for (const scene of tokens) state.progress[scene] = Math.max(state.progress[scene], incoming.progress[scene]);
     if (incoming.woodland > state.woodland) {
       state.woodland = incoming.woodland;

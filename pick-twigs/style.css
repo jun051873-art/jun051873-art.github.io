@@ -36,3 +36,11 @@
 
 .hint {white-space:pre-line}
 .hint.show {background:#21382ed9;border-radius:15px;padding:7px 13px;width:fit-content;max-width:calc(100% - 30px);margin-inline:auto}
+
+.share-chip{min-height:44px;border:1px solid #ccd6c9;border-radius:99px;padding:5px 12px;background:#e8eddf;color:#284438;margin-top:6px}
+.achievement-card{text-align:center;background:linear-gradient(143deg,#e7e9d8,#f3ead6);border-radius:17px;padding:18px;margin-block:12px}
+.achievement-card span,.achievement-card strong{display:block}
+.achievement-card span{color:#79693e;font-size:25px}
+.achievement-card strong{font-size:20px}
+.modal textarea{width:100%;min-height:118px;border:1px solid #a3b6a8;border-radius:12px;padding:10px;color:#263f35;background:#fffef8;font-size:16px}
+.modal .grid:empty,.modal p:empty{display:none}
