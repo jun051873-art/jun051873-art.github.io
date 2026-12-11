@@ -36,3 +36,26 @@
 
 .hint {white-space:pre-line}
 .hint.show {background:#21382ed9;border-radius:15px;padding:7px 13px;width:fit-content;max-width:calc(100% - 30px);margin-inline:auto}
+
+.game[data-line-access="blocked"] {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px;
+}
+.line-entry {
+  max-width: 340px;
+  text-align: center;
+  line-height: 1.65;
+}
+.line-entry h1 { font-size: 26px; margin: 0; }
+.line-entry p { margin: 10px 0 22px; }
+.line-entry a {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 10px 20px;
+  background: #e7eddb;
+  color: #253b31;
+  font-weight: 600;
+  text-decoration: none;
+}

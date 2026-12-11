@@ -9,38 +9,45 @@
   <title>撿樹枝</title>
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="icon" href="icon.png">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7-line">
   <script defer src="defaults.js?v=6"></script>
   <script defer src="settings.js?v=6"></script>
   <script defer src="state.js?v=6"></script>
   <script defer src="audio.js?v=6"></script>
   <script defer src="art.js?v=6"></script>
-  <script defer src="game.js?v=6"></script>
+  <script defer src="game.js?v=7-line"></script>
 </head>
-<body class="game">
-  <canvas id="world" tabindex="0" aria-label="撿拾區。也可以按空白鍵拾起一個物品"></canvas>
-  <div id="vignette"></div>
-  <header class="top">
-    <h1 id="title" class="title">撿樹枝</h1>
-    <p id="subtitle" class="tagline">今天，也沒有特別的事情。</p>
-    <div id="place" class="place"></div>
-    <span id="previewFlag" hidden>草稿試玩</span>
-  </header>
-  <div id="hint" class="hint" role="status"></div>
-  <footer class="bottom">
-    <div id="count" class="count">0</div>
-    <div id="unit" class="unit"></div>
-    <div id="ground" class="ground"></div>
-    <nav class="buttons" aria-label="遊戲操作">
-      <button id="music" class="chip" aria-pressed="false">♫ 音樂關</button>
-      <button id="fx" class="chip" aria-pressed="true">◖ 音效開</button>
-      <button id="scenes" class="chip">場景</button>
-      <button id="collection" class="chip">收藏</button>
-      <button id="backup" class="chip icon" aria-label="遊玩紀錄與備份">⋯</button>
-    </nav>
-  </footer>
-  <div id="modal" class="modal-layer">
-    <section id="modalBox" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></section>
+<body class="game" data-line-access="pending">
+  <main id="lineEntry" class="line-entry" hidden>
+    <h1>撿樹枝</h1>
+    <p>請回到專屬空間的 LINE 聊天室，點圖文選單右側的「撿樹枝」，接著玩原本的進度。</p>
+    <a href="https://line.me/R/oaMessage/%40aks3101u/">回到專屬空間 LINE</a>
+  </main>
+  <div id="playArea" hidden>
+    <canvas id="world" tabindex="0" aria-label="撿拾區。也可以按空白鍵拾起一個物品"></canvas>
+    <div id="vignette"></div>
+    <header class="top">
+      <h1 id="title" class="title">撿樹枝</h1>
+      <p id="subtitle" class="tagline">今天，也沒有特別的事情。</p>
+      <div id="place" class="place"></div>
+      <span id="previewFlag" hidden>草稿試玩</span>
+    </header>
+    <div id="hint" class="hint" role="status"></div>
+    <footer class="bottom">
+      <div id="count" class="count">0</div>
+      <div id="unit" class="unit"></div>
+      <div id="ground" class="ground"></div>
+      <nav class="buttons" aria-label="遊戲操作">
+        <button id="music" class="chip" aria-pressed="false">♫ 音樂關</button>
+        <button id="fx" class="chip" aria-pressed="true">◖ 音效開</button>
+        <button id="scenes" class="chip">場景</button>
+        <button id="collection" class="chip">收藏</button>
+        <button id="backup" class="chip icon" aria-label="遊玩紀錄與備份">⋯</button>
+      </nav>
+    </footer>
+    <div id="modal" class="modal-layer">
+      <section id="modalBox" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></section>
+    </div>
   </div>
   <noscript>請啟用 JavaScript 後重新開啟遊戲。</noscript>
 </body>

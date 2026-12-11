@@ -1,12 +1,25 @@
 (() => {
   'use strict';
+  const params = new URLSearchParams(location.search);
+  const preview = params.get('preview') === '1';
+  function isAdminPreview() {
+    if (!preview || parent === window) return false;
+    try {
+      const admin = new URL('admin.html', location.href);
+      return parent.location.origin === admin.origin && parent.location.pathname === admin.pathname;
+    } catch { return false; }
+  }
+  if (!/(?:^|\s)Line\/\d/i.test(navigator.userAgent) && !isAdminPreview()) {
+    document.body.dataset.lineAccess = 'blocked';
+    document.getElementById('lineEntry').hidden = false;
+    return;
+  }
+  document.getElementById('playArea').hidden = false;
   const $ = id => document.getElementById(id);
   const canvas = $('world');
   const ctx = canvas.getContext('2d',{alpha:false});
   const groundLayer = document.createElement('canvas');
   const groundContext = groundLayer.getContext('2d');
-  const params = new URLSearchParams(location.search);
-  const preview = params.get('preview') === '1';
   const fmt = number => number.toLocaleString('zh-TW');
   const random = (min,max) => min + Math.random() * (max - min);
   const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
@@ -286,7 +299,7 @@
   };
   $('backup').onclick=()=>{
     if(!initialized) return;
-    const help=node('p','紀錄存在目前的瀏覽器。LINE 和 Safari 可能各自保存，清除網站資料或換裝置前可以下載備份。');
+    const help=node('p','遊玩紀錄存在這台裝置的 LINE 瀏覽器。下次請從同一個圖文選單進入。');
     if (preview) { dialog('草稿試玩',[node('p','試玩區獨立運作，正式遊玩紀錄可從客人入口備份。')]);return; }
     const status=node('p',storageFailed?'目前瀏覽器儲存失敗。':'');
     status.setAttribute('role','status');
