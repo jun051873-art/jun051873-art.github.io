@@ -7,6 +7,11 @@
     desert:['#8d6053','#c69b6b','#eed3aa'], moon:['#222c4a','#667286','#b0adba'],
     stars:['#182746','#4b5e89','#9ba4c3'], cosmos:['#101d39','#494470','#8e9db5']
   };
+  const atmosphereLabels = {
+    leaves:'落葉穿過樹影',tide:'潮水與浪花',mist:'流動的山霧',rain:'細雨與水窪漣漪',
+    snow:'兩層飄雪',clouds:'浮雲與上升的微風',sand:'吹過的細沙',drift:'緩慢漂浮的月塵',
+    meteors:'偶爾掠過的流星',aurora:'流動的極光',still:'靜止背景'
+  };
   const tokens = defaults.scenes.map(scene => scene.id);
   const materials = defaults.scenes.map(scene => scene.sound);
   const text = (value, fallback = '', max = 160) =>
@@ -39,6 +44,7 @@
         message: text(raw.message, base.message),
         unlock: index ? number(raw.unlock, base.unlock, 1) : 0,
         tone: option(raw.tone, tokens, base.tone),
+        atmosphere: option(raw.atmosphere,Object.keys(atmosphereLabels),base.atmosphere),
         palette: Array.isArray(raw.palette) && raw.palette.length === 3 && raw.palette.every(color) ? raw.palette : [],
         shape: option(raw.shape, materials, base.shape), size: number(raw.size, base.size, 18, 72),
         sound: option(raw.sound, materials, base.sound),
@@ -93,5 +99,5 @@
     if (!file || file.size > 1024 * 1024) throw Error('請選擇小於 1 MB 的 JSON 備份');
     return JSON.parse(await file.text());
   }
-  window.TwigSettings = {normalize, published, download, readFile, palettes, tokens, materials, number, id, text, audioUrl};
+  window.TwigSettings = {normalize, published, download, readFile, palettes, atmosphereLabels, tokens, materials, number, id, text, audioUrl};
 })();

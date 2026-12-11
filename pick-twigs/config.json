@@ -1,7 +1,7 @@
 {
-  "version": 3,
+  "version": 4,
   "gameTitle": "撿樹枝",
-  "gameSubtitle": "今天，也沒有特別的事情。",
+  "gameSubtitle": "留一點時間，慢慢拾起眼前的風景。",
   "spawnSeconds": 9,
   "maxGround": 220,
   "soundDefault": true,
@@ -151,7 +151,7 @@
       "object": "樹枝",
       "unlock": 0,
       "sound": "wood",
-      "music": "苔蘚上的光",
+      "music": "林間散步",
       "tone": "forest",
       "message": "只是撿樹枝。",
       "shape": "wood",
@@ -159,7 +159,8 @@
       "size": 42,
       "spawnSeconds": null,
       "maxGround": null,
-      "palette": []
+      "palette": [],
+      "atmosphere": "leaves"
     },
     {
       "id": "coast",
@@ -168,7 +169,7 @@
       "object": "貝殼",
       "unlock": 10000,
       "sound": "shell",
-      "music": "潮聲以外",
+      "music": "潮退以後",
       "tone": "coast",
       "message": "潮水又帶來了貝殼。",
       "shape": "shell",
@@ -176,7 +177,8 @@
       "size": 42,
       "spawnSeconds": null,
       "maxGround": null,
-      "palette": []
+      "palette": [],
+      "atmosphere": "tide"
     },
     {
       "id": "mountain",
@@ -185,7 +187,7 @@
       "object": "小石頭",
       "unlock": 30000,
       "sound": "stone",
-      "music": "山在呼吸",
+      "music": "遠山慢信",
       "tone": "mountain",
       "message": "山不急，你也不急。",
       "shape": "stone",
@@ -193,7 +195,8 @@
       "size": 42,
       "spawnSeconds": null,
       "maxGround": null,
-      "palette": []
+      "palette": [],
+      "atmosphere": "mist"
     },
     {
       "id": "garden",
@@ -202,7 +205,7 @@
       "object": "落葉",
       "unlock": 50000,
       "sound": "leaf",
-      "music": "雨停以後",
+      "music": "屋簷下的雨",
       "tone": "garden",
       "message": "葉子落下，又被拾起。",
       "shape": "leaf",
@@ -210,7 +213,8 @@
       "size": 42,
       "spawnSeconds": null,
       "maxGround": null,
-      "palette": []
+      "palette": [],
+      "atmosphere": "rain"
     },
     {
       "id": "snow",
@@ -219,7 +223,7 @@
       "object": "松果",
       "unlock": 70000,
       "sound": "cone",
-      "music": "白色的慢歌",
+      "music": "初雪未醒",
       "tone": "snow",
       "message": "雪很輕，腳步也是。",
       "shape": "cone",
@@ -227,7 +231,8 @@
       "size": 42,
       "spawnSeconds": null,
       "maxGround": null,
-      "palette": []
+      "palette": [],
+      "atmosphere": "snow"
     },
     {
       "id": "sky",
@@ -236,7 +241,7 @@
       "object": "光羽",
       "unlock": 100000,
       "sound": "chime",
-      "music": "雲的另一邊",
+      "music": "雲的另一面",
       "tone": "sky",
       "message": "拾起一小片天空。",
       "shape": "chime",
@@ -244,7 +249,8 @@
       "size": 42,
       "spawnSeconds": null,
       "maxGround": null,
-      "palette": []
+      "palette": [],
+      "atmosphere": "clouds"
     },
     {
       "id": "desert",
@@ -253,7 +259,7 @@
       "object": "彩色礫石",
       "unlock": 150000,
       "sound": "pebble",
-      "music": "沙丘晚風",
+      "music": "黃昏越過沙丘",
       "tone": "desert",
       "message": "風把小石頭吹來。",
       "shape": "pebble",
@@ -261,7 +267,8 @@
       "size": 42,
       "spawnSeconds": null,
       "maxGround": null,
-      "palette": []
+      "palette": [],
+      "atmosphere": "sand"
     },
     {
       "id": "moon",
@@ -270,7 +277,7 @@
       "object": "月岩",
       "unlock": 200000,
       "sound": "space",
-      "music": "月面慢慢走",
+      "music": "月面漂浮",
       "tone": "moon",
       "message": "宇宙裡也有東西能撿。",
       "shape": "space",
@@ -278,7 +285,8 @@
       "size": 42,
       "spawnSeconds": null,
       "maxGround": null,
-      "palette": []
+      "palette": [],
+      "atmosphere": "drift"
     },
     {
       "id": "stars",
@@ -287,7 +295,7 @@
       "object": "星塵",
       "unlock": 250000,
       "sound": "star",
-      "music": "星光緩緩",
+      "music": "拾到一束星光",
       "tone": "stars",
       "message": "撿起一小塊光。",
       "shape": "star",
@@ -295,7 +303,8 @@
       "size": 42,
       "spawnSeconds": null,
       "maxGround": null,
-      "palette": []
+      "palette": [],
+      "atmosphere": "meteors"
     },
     {
       "id": "cosmos",
@@ -304,7 +313,7 @@
       "object": "微光碎片",
       "unlock": 300000,
       "sound": "glass",
-      "music": "仍然有光",
+      "music": "極光之後",
       "tone": "cosmos",
       "message": "走了很遠，還是在撿東西。",
       "shape": "glass",
@@ -312,7 +321,8 @@
       "size": 42,
       "spawnSeconds": null,
       "maxGround": null,
-      "palette": []
+      "palette": [],
+      "atmosphere": "aurora"
     }
   ],
   "releasedAt": "2026-12-11",

@@ -12,6 +12,23 @@
     stars:[174.61,.88,[0,3,null,7,10,null,7,3,0,null,-2,3,7,null,12,null,10,7,3,null,5,7,10,null,7,5,3,null,0,-2,0,null],[0,3,-2,5,3,7,-2,0]],
     cosmos:[196,1.1,[0,null,4,7,12,null,9,7,4,null,0,2,7,null,11,null,14,12,7,null,9,null,7,4,2,null,4,null,7,2,0,null],[0,-3,5,7,2,-3,5,0]]
   };
+  // Four passes through each melody, with its own changes in register and texture.
+  const arrangements = {
+    forest:{lift:[0,5,0,0],wave:'triangle',glow:2,attack:.035,spread:.09},
+    coast:{lift:[0,2,7,0],wave:'sine',glow:1.5,attack:.065,spread:.18},
+    mountain:{lift:[0,-5,0,0],wave:'sine',glow:2,attack:.11,spread:.28},
+    garden:{lift:[0,3,5,0],wave:'sine',glow:3,attack:.022,spread:.13},
+    snow:{lift:[0,0,5,0],wave:'sine',glow:4,attack:.055,spread:.24},
+    sky:{lift:[0,4,7,0],wave:'sine',glow:2,attack:.13,spread:.32},
+    desert:{lift:[0,-2,5,0],wave:'triangle',glow:1.5,attack:.031,spread:.17},
+    moon:{lift:[0,-5,-2,0],wave:'sine',glow:2.5,attack:.19,spread:.40},
+    stars:{lift:[0,3,7,0],wave:'sine',glow:3,attack:.019,spread:.22},
+    cosmos:{lift:[0,2,5,0],wave:'sine',glow:2.5,attack:.23,spread:.48}
+  };
+  const variants = [
+    [-3,-.13,.90],[-2,.12,.93],[-1,-.06,1.12],[0,.08,.94],[1,-.10,1.17],
+    [2,.04,1.05],[3,.13,.88],[-.55,.19,1.27],[1.55,-.17,.84],[.47,.22,1.32]
+  ];
   const materials = {
     wood:[930,190,.12,.43,'triangle',.58], shell:[2090,630,.17,.36,'sine',1.47],
     stone:[690,140,.15,.48,'triangle',.68], leaf:[2500,360,.22,.34,'sine',.78],
@@ -68,19 +85,21 @@
     oscillator.start(t);
     oscillator.stop(t + duration + .008);
   }
-  function pick(kind, volume) {
+  function pick(kind, volume, variant=0) {
     if (context?.state !== 'running' || !volume || context.currentTime - lastFx < .036) return;
     lastFx = context.currentTime;
     const t = context.currentTime + .009;
-    const [mid, pitch, length, gain, wave, ratio] = materials[kind] || materials.wood;
-    const hz = pitch * (.95 + Math.random() * .1);
+    const [mid, pitch, decay, gain, wave, ratio] = materials[kind] || materials.wood;
+    const [interval,texture,tail]=variants[variant]||variants[0];
+    const length=decay*tail;
+    const hz=pitch*2**(interval/12);
     const source = context.createBufferSource();
     const filter = context.createBiquadFilter();
     const envelope = context.createGain();
     source.buffer = noiseBuffer;
     filter.type = 'bandpass';
-    filter.frequency.value = mid;
-    filter.Q.value = .75;
+    filter.frequency.value = mid*(1+texture);
+    filter.Q.value = .75+texture;
     effects.gain.setValueAtTime(volume / 100, t);
     envelope.gain.setValueAtTime(.0001, t);
     envelope.gain.exponentialRampToValueAtTime(gain * .75, t + .011);
@@ -92,26 +111,39 @@
     source.stop(t + length);
     voice(effects, t, hz, length, gain * (kind === 'leaf' ? .12 : .51), wave, .012, hz * (ratio < 1 ? ratio : .997));
     if (ratio > 1) voice(effects, t + .022, hz * ratio, length * 1.4, gain * .20, 'sine', .022);
-    if (kind === 'cone' || kind === 'pebble') voice(effects, t + .046, hz * .88, .10, gain * .16, wave, .01);
+    if (kind === 'cone' || kind === 'pebble' || (variant>=7 && ['wood','stone'].includes(kind))) {
+      voice(effects, t + .044+variant*.002, hz * .88, .10, gain * .15, wave, .01);
+    }
+  }
+  function duration(track) {
+    const tune=tracks[track];
+    return tune ? tune[1]*tune[2].length*arrangements[track].lift.length : 0;
   }
   function tick() {
     if (context.state !== 'running' || !playing) return;
     if (next < context.currentTime) next = context.currentTime + .035;
-    const [root, step, notes, bass] = tracks[playing];
-    while (next < context.currentTime + .22) {
-      const index = beat % notes.length;
-      const semi = notes[index];
-      if (semi !== null) {
-        const hz = root * 2 ** (semi / 12);
-        voice(musicBus, next, hz, step * 1.55, .13, 'sine', .035);
-        voice(musicBus, next + .005, hz * 2, step * .74, .023, 'sine', .018);
+    const [root,step,notes,bass]=tracks[playing];
+    const color=arrangements[playing];
+    while(next<context.currentTime+.22) {
+      const phrase=Math.floor(beat/notes.length)%color.lift.length;
+      const index=beat%notes.length;
+      const offset=color.lift[phrase];
+      const semi=notes[index];
+      if(semi!==null && !(phrase===3 && index>=24 && index%2===1)) {
+        const hz=root*2**((semi+offset)/12);
+        const lead=phrase===2?.075:color.wave==='triangle'?.079:.11;
+        voice(musicBus,next,hz,step*(phrase===1?1.92:1.54),lead,color.wave,color.attack);
+        voice(musicBus,next+color.spread,hz*color.glow,step*1.16,.015,'sine',.12);
+        if(phrase===2 && index%4===0)voice(musicBus,next+.12,hz*1.5,step*2.7,.025,'sine',.22);
       }
-      if (index % 4 === 0) {
-        const hz = root * 2 ** (bass[index / 4] / 12);
-        voice(musicBus, next, hz / 2, step * 3.95, .10, 'sine', .24);
-        voice(musicBus, next, hz * 1.5, step * 3.86, .036, 'sine', .29);
+      if(index%4===0) {
+        const main=bass[index/4];
+        const bassHz=root*2**((main+offset)/12);
+        const tail=phrase===3&&index>=28?step*3.25:step*3.95;
+        voice(musicBus,next,bassHz/2,tail,.073,'sine',.30);
+        voice(musicBus,next+.08,bassHz*(phrase===2?2:1.5),tail*.96,.031,'sine',.42);
       }
-      next += step;
+      next+=step;
       beat++;
     }
   }
@@ -168,5 +200,5 @@
     stop();
     if (context?.state === 'running') context.suspend().catch(() => {});
   }
-  window.TwigAudio = {resume, music, pick, stop, pause, running:() => context?.state === 'running'};
+  window.TwigAudio = {resume, music, pick, stop, pause, duration, running:() => context?.state === 'running'};
 })();

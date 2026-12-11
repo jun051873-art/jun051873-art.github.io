@@ -51,3 +51,13 @@ footer .actions{margin-top:5px}
 .scene-overview th,.scene-overview td{padding:8px 5px;border-bottom:1px solid #dce3d5;vertical-align:top}
 .scene-overview button{font:inherit;text-align:left;min-height:36px;padding:4px 6px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+#sceneEditor label{font-size:16px}
+#sceneEditor input:not([type=checkbox]),#sceneEditor select{font-size:17px;min-height:47px}
+#sceneEditor .scene-selector{font-weight:650}
+#sceneEditor .scene-selector select{background:#eef2e8;min-height:52px;font-size:19px}
+.fold{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.fold summary{min-height:27px;margin:0;font-size:16px}
+#trackDuration,#audioStatus{margin:5px 0}
+#localTrackName:empty,#audioStatus:empty{display:none}
+@media(max-width:440px){#sceneEditor .fields{grid-template-columns:1fr}}

@@ -27,7 +27,7 @@
   const woodland = ['林間空地','潮濕小徑','石頭溪畔','蕨葉林地','樹影深處','老樹旁邊'];
   const symbols = {wood:'✣',shell:'◒',stone:'◆',leaf:'❧',cone:'✺',chime:'⟡',pebble:'◇',space:'☾',star:'✦',glass:'✧'};
   const settings = TwigSettings;
-  let config,state,scene,width,height,weather='微風',weatherIndex=0;
+  let config,state,scene,width,height,sceneStart;
   let objects=[], particles=[], groundCount=0, groundDirty=true, lastFrame=0, lastDraw=0, fieldTop=0,fieldBottom=0;
   let previewMusic='', hintTimer, storageFailed=false, previousFocus, pointer, initialized=false, musicRevision=0, musicArmed=false;
 
@@ -71,7 +71,7 @@
     $('unit').textContent='累積撿拾 · '+scene.object;
     $('ground').textContent='地上還有 '+fmt(groundCount)+' 個'+scene.object;
     const place=scene.id==='forest' && scene.place==='林間空地' ? woodland[state.woodland%6] : scene.place;
-    $('place').textContent=[scene.name,place,weather].filter(Boolean).join(' · ');
+    $('place').textContent=[scene.name,place,settings.atmosphereLabels[scene.atmosphere]].filter(Boolean).join(' · ');
     for (const [id, label] of [['music','♫ 音樂'],['fx','◖ 音效']]) {
       const playing=id==='music' && state.music && !TwigAudio.running();
       $(id).textContent=label+(state[id]?(playing?'待啟動':'開'):'關');
@@ -103,7 +103,7 @@
   function addObject() {
     const u=random(.085,.915);
     objects.push({u,x:u*width,y:random(fieldTop,fieldBottom),angle:random(-Math.PI,Math.PI),
-      size:scene.size*random(.74,1.19), variant:Math.floor(random(0,4)), life:1});
+      size:scene.size*random(.74,1.19), variant:Math.floor(random(0,10)), life:1});
     groundCount++;
     groundDirty=true;
   }
@@ -126,7 +126,7 @@
     scene=config.scenes.find(value=>value.id===id) ?? config.scenes[0];
     state.scene=scene.id;
     objects=[];particles=[];groundCount=0;
-    weather='微風';weatherIndex=0;
+    sceneStart=performance.now();
     const max=scene.maxGround??config.maxGround;
     state.ground[id]??={count:Math.min(max,18),at:Date.now()};
     update();fit();
@@ -136,7 +136,7 @@
     if(state.music && TwigAudio.running()) TwigAudio.music(scene.track,config.musicVolume,previewMusic||scene.musicUrl);
     update();
   }
-  async function activateAudio(withEffect=false) {
+  async function activateAudio(withEffect=false,variant=0) {
     if (!state.music && !(withEffect && state.fx)) return;
     const revision=musicRevision, sound=scene.sound;
     musicArmed=false;
@@ -146,7 +146,7 @@
     if(document.hidden || revision!==musicRevision) return;
     if(active) {
       if(state.music&&!custom) TwigAudio.music(scene.track,config.musicVolume);
-      if(withEffect && state.fx) TwigAudio.pick(sound,config.fxVolume);
+      if(withEffect && state.fx) TwigAudio.pick(sound,config.fxVolume,variant);
     }
     update();
     return active;
@@ -178,7 +178,7 @@
       save();
     }
     update();
-    void activateAudio(true);
+    void activateAudio(true,object.variant);
   }
   function hit(x,y) {
     let best,bestScore=Infinity;
@@ -335,16 +335,10 @@
   function draw(now) {
     requestAnimationFrame(draw);
     if(document.hidden || now-lastDraw<31) return;
-    const time=reducedMotion.matches?0:now;
+    const time=reducedMotion.matches?0:Math.max(0,now-sceneStart);
     const dt=clamp((now-lastFrame)/16.7,0,2.5);
     lastFrame=now;lastDraw=now;
-    const nextWeather=Math.floor(now/47000);
-    if(nextWeather!==weatherIndex) {
-      const options=scene.tone==='garden'?['微風','細雨','薄霧']:scene.tone==='snow'?['微風','飄雪','薄霧']:
-        ['moon','stars','cosmos'].includes(scene.tone)?['靜謐','微光','星影']:['微風','晴朗','薄霧'];
-      weatherIndex=nextWeather;weather=options[nextWeather%options.length];update();
-    }
-    TwigArt.atmosphere(ctx,width,height,time,scene.tone,weather);
+    TwigArt.atmosphere(ctx,width,height,time,scene.atmosphere);
     if(groundDirty) {
       groundContext.clearRect(0,0,width,height);
       for(const item of objects) {

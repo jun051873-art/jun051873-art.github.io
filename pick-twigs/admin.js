@@ -8,7 +8,7 @@
   const draftKey='slow_pick_admin_draft_v6', historyKey='slow_pick_admin_history_v6';
   const shapeNames=['樹枝','貝殼','小石頭','落葉','松果','光羽','彩色礫石','月岩','星塵','微光碎片'];
   const soundNames=['木頭','貝殼','石頭','乾葉','松果','柔鈴','礫石','低鳴','晶鈴','玻璃'];
-  let draft, live, selected=0, ready=false, dirty=false, prepared, previewTimer, music=false;
+  let draft, live, selected=0, ready=false, dirty=false, prepared, previewTimer, music=false, soundVariant=0;
   const localMusic=new Map();
   let history=read(historyKey);
   if(!Array.isArray(history)) history=[];
@@ -30,6 +30,7 @@
   fillOptions(document.querySelector('[data-scene=sound]'),options('sound',(_,i)=>soundNames[i]));
   fillOptions(document.querySelector('[data-scene=track]'),options('track',scene=>scene.music));
   fillOptions(document.querySelector('[data-scene=tone]'),options('tone',scene=>scene.name));
+  fillOptions(document.querySelector('[data-scene=atmosphere]'),Object.entries(settings.atmosphereLabels));
   function setValue(field,value) {
     if(field.type==='checkbox')field.checked=!!value;
     else field.value=value??'';
@@ -41,21 +42,28 @@
   }
   function fillScene() {
     const scene=draft.scenes[selected];
+    scene.atmosphere??=TwigDefaults.scenes[selected].atmosphere;
     sceneFields.forEach(field=>setValue(field,scene[field.dataset.scene]));
     document.querySelector('[data-scene=unlock]').readOnly=selected===0;
     $('localMusic').value='';
     const personal=localMusic.get(scene.id);
     $('localTrackName').textContent=personal?personal.name+' · 僅供本機試聽':'';
     $('clearLocalMusic').hidden=!personal;
+    showDuration(scene.track);
     $('customPalette').checked=scene.palette.length===3;
     colors.forEach((field,i)=>{
       field.disabled=!$('customPalette').checked;
       field.value=(scene.palette.length?scene.palette:settings.palettes[scene.tone])[i];
     });
   }
+  function showDuration(track) {
+    const seconds=Math.round(TwigAudio.duration(track));
+    $('trackDuration').textContent='內建配樂每輪約 '+Math.floor(seconds/60)+' 分 '+seconds%60+' 秒';
+  }
   function switchScene(index) {
     if(music)stopPreviewMusic();
     selected=index;
+    soundVariant=0;
     $('scenes').value=selected;
     fillScene();sendPreview();
   }
@@ -75,7 +83,7 @@
       return row;
     }));
   }
-  function stopPreviewMusic() {TwigAudio.stop();music=false;$('testMusic').textContent='播放旋律';}
+  function stopPreviewMusic() {TwigAudio.stop();music=false;$('testMusic').textContent='播放配樂';}
   function rewardCards() {
     $('milestones').replaceChildren(...draft.milestones.map((milestone,index)=>{
       const detail=document.createElement('details');detail.className='reward';
@@ -187,6 +195,7 @@
     if(key==='track'){
       scene.music=TwigDefaults.scenes.find(value=>value.id===scene.track).music;
       document.querySelector('[data-scene=music]').value=scene.music;
+      showDuration(scene.track);
       if(music)stopPreviewMusic();
     }
     change();
@@ -239,11 +248,15 @@
     $('audioStatus').textContent=custom?'自訂音檔試聽中。':'內建旋律試聽中。';
   };
   $('testSound').onclick=async()=>{
-    if(await TwigAudio.resume())TwigAudio.pick(draft.scenes[selected].sound,draft.fxVolume);
+    if(await TwigAudio.resume()){
+      TwigAudio.pick(draft.scenes[selected].sound,draft.fxVolume,soundVariant);
+      $('audioStatus').textContent='正在試聽撿拾聲 '+(soundVariant+1)+'／10。';
+      soundVariant=(soundVariant+1)%10;
+    }
     else $('audioStatus').textContent='音訊待啟動，請確認媒體音量後再試。';
   };
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){TwigAudio.pause();music=false;$('testMusic').textContent='播放旋律';}
+    if(document.hidden){TwigAudio.pause();music=false;$('testMusic').textContent='播放配樂';}
   });
   $('saveDraft').onclick=()=>saveDraft();
   $('download').onclick=()=>{
@@ -296,6 +309,14 @@
     const stored=read(draftKey)??read('slow_pick_admin_draft_v5');
     if(stored?.scenes?.length&&stored.scenes.every(scene=>scene&&settings.tokens.includes(scene.id))) {
       draft=stored;
+      if(stored.version<4){
+        const previousTitles=["苔蘚上的光", "潮聲以外", "山在呼吸", "雨停以後", "白色的慢歌", "雲的另一邊", "沙丘晚風", "月面慢慢走", "星光緩緩", "仍然有光"];
+        for(const scene of draft.scenes){
+          const preset=TwigDefaults.scenes.find(item=>item.id===scene.id);
+          if(!scene.atmosphere)scene.atmosphere=preset.atmosphere;
+          if(!scene.musicUrl && scene.track===scene.id && previousTitles.includes(scene.music))scene.music=preset.music;
+        }
+      }
       if(stored.version<3 && stored.version>=2 && Array.isArray(draft.milestones)) {
         for(const milestone of draft.milestones){
           const preset=TwigDefaults.milestones.find(item=>item.id===milestone.id);
