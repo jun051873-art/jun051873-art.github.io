@@ -9,6 +9,7 @@
   const shapeNames=['樹枝','貝殼','小石頭','落葉','松果','光羽','彩色礫石','月岩','星塵','微光碎片'];
   const soundNames=['木頭','貝殼','石頭','乾葉','松果','柔鈴','礫石','低鳴','晶鈴','玻璃'];
   let draft, live, selected=0, ready=false, dirty=false, prepared, previewTimer, music=false;
+  const localMusic=new Map();
   let history=read(historyKey);
   if(!Array.isArray(history)) history=[];
   function read(key) {
@@ -42,17 +43,44 @@
     const scene=draft.scenes[selected];
     sceneFields.forEach(field=>setValue(field,scene[field.dataset.scene]));
     document.querySelector('[data-scene=unlock]').readOnly=selected===0;
+    $('localMusic').value='';
+    const personal=localMusic.get(scene.id);
+    $('localTrackName').textContent=personal?personal.name+' · 僅供本機試聽':'';
+    $('clearLocalMusic').hidden=!personal;
     $('customPalette').checked=scene.palette.length===3;
     colors.forEach((field,i)=>{
       field.disabled=!$('customPalette').checked;
       field.value=(scene.palette.length?scene.palette:settings.palettes[scene.tone])[i];
     });
   }
+  function switchScene(index) {
+    if(music)stopPreviewMusic();
+    selected=index;
+    $('scenes').value=selected;
+    fillScene();sendPreview();
+  }
+  function overview() {
+    const milestones=settings.normalize(draft).milestones;
+    $('overviewRows').replaceChildren(...draft.scenes.map((scene,index)=>{
+      const row=document.createElement('tr');
+      const name=document.createElement('button');
+      name.type='button';name.textContent=scene.name||'未命名';
+      name.onclick=()=>{switchScene(index);$('sceneEditor').scrollIntoView({block:'start'});};
+      const cell=document.createElement('th');cell.scope='row';cell.append(name);row.append(cell);
+      const awards=milestones.filter(item=>item.at===scene.unlock).map(item=>item.item).join('、');
+      for(const value of [scene.unlock===0?'起點':scene.unlock?.toLocaleString('zh-TW')??'待填',
+        scene.object,scene.musicUrl?(scene.music||'自訂音檔')+'（自訂）':scene.music,awards||'—']){
+        const td=document.createElement('td');td.textContent=value;row.append(td);
+      }
+      return row;
+    }));
+  }
+  function stopPreviewMusic() {TwigAudio.stop();music=false;$('testMusic').textContent='播放旋律';}
   function rewardCards() {
     $('milestones').replaceChildren(...draft.milestones.map((milestone,index)=>{
       const detail=document.createElement('details');detail.className='reward';
       const heading=document.createElement('summary');
-      heading.textContent=milestone.at.toLocaleString('zh-TW')+' · '+milestone.item;
+      heading.textContent=(milestone.at?.toLocaleString('zh-TW')||'未設定')+' · '+milestone.item;
       detail.append(heading);
       const body=document.createElement('div');body.className='reward-body';
       for(const [key,name] of [['at','解鎖次數'],['title','里程碑名稱'],['item','收藏品名稱'],['description','說明']]){
@@ -68,6 +96,20 @@
         };
         label.append(field);body.append(label);
       }
+      const threshold=body.querySelector('input[type=number]');
+      const linked=document.createElement('label');linked.textContent='與場景同時解鎖';
+      const selector=document.createElement('select');
+      fillOptions(selector,[['','使用獨立門檻'],...draft.scenes.slice(1).map(scene=>[scene.id,scene.name])]);
+      selector.value=milestone.sceneId??'';
+      threshold.readOnly=!!selector.value;
+      selector.onchange=()=>{
+        milestone.sceneId=selector.value;
+        if(selector.value)milestone.at=draft.scenes.find(scene=>scene.id===selector.value).unlock;
+        setValue(threshold,milestone.at);threshold.readOnly=!!selector.value;
+        heading.textContent=(milestone.at?.toLocaleString('zh-TW')||'未設定')+' · '+milestone.item;
+        change();
+      };
+      linked.append(selector);body.append(linked);
       const remove=document.createElement('button');remove.type='button';remove.textContent='移除這項設定';
       remove.onclick=()=>{if(confirm('要從草稿移除「'+milestone.item+'」嗎？')){draft.milestones.splice(index,1);rewardCards();change();}};
       body.append(remove);detail.append(body);return detail;
@@ -82,7 +124,7 @@
     if(!history.length){const li=document.createElement('li');li.textContent='目前沒有紀錄';$('history').append(li);}
   }
   function sendPreview() {
-    if(ready && draft) $('preview').contentWindow.postMessage({type:'twig-preview',scene:draft.scenes[selected].id,config:settings.normalize(draft)},location.origin);
+    if(ready && draft) $('preview').contentWindow.postMessage({type:'twig-preview',scene:draft.scenes[selected].id,config:settings.normalize(draft),previewMusic:localMusic.get(draft.scenes[selected].id)?.url??''},location.origin);
   }
   addEventListener('message',event=>{
     if(event.origin!==location.origin||event.source!==$('preview').contentWindow||event.data?.type!=='twig-preview-ready')return;
@@ -94,14 +136,14 @@
     $('scenes').value=selected;
     $('musicLevel').value=draft.musicVolume+'%';
     $('fxLevel').value=draft.fxVolume+'%';
-    fillScene();rewardCards();sendPreview();
+    fillScene();rewardCards();overview();sendPreview();
   }
   function change() {
     dirty=true;
     prepared=undefined;
     $('downloadRelease').disabled=true;$('copyRelease').disabled=true;$('releaseText').hidden=true;
     clearTimeout(previewTimer);
-    previewTimer=setTimeout(sendPreview,100);
+    previewTimer=setTimeout(()=>{overview();sendPreview();},100);
   }
   function saveDraft(show=true) {
     if(!draft)return;
@@ -114,6 +156,7 @@
       throw Error('請填好遊戲名稱、預設生成秒數和堆積上限。');
     }
     for(const scene of draft.scenes){
+      if(scene.musicUrl?.trim()&&!settings.audioUrl(scene.musicUrl)) throw Error('「'+scene.name+'」請填可直連的音檔網址，例如 HTTPS 的 MP3。');
       if(!scene.name.trim()||!scene.object.trim()||!integer(scene.unlock,scene.id==='forest'?0:1,Number.MAX_SAFE_INTEGER)
         ||!integer(scene.size,18,72)||(scene.spawnSeconds!==null&&!integer(scene.spawnSeconds,1,600))
         ||(scene.maxGround!==null&&!integer(scene.maxGround,1,400))) throw Error('請檢查「'+scene.name+'」的名稱、門檻、尺寸與生成設定。');
@@ -136,16 +179,40 @@
     scene[key]=value(field);
     if(key==='name')$('scenes').options[selected].textContent=scene.name;
     if(key==='tone'&&!scene.palette.length)fillScene();
+    if(key==='unlock' || key==='name'){
+      for(const milestone of draft.milestones)if(milestone.sceneId===scene.id && Number.isSafeInteger(scene.unlock))milestone.at=scene.unlock;
+      rewardCards();
+    }
+    if(key==='musicUrl'&&music)stopPreviewMusic();
     if(key==='track'){
       scene.music=TwigDefaults.scenes.find(value=>value.id===scene.track).music;
       document.querySelector('[data-scene=music]').value=scene.music;
-      if(music){TwigAudio.stop();music=false;$('testMusic').textContent='播放旋律';}
+      if(music)stopPreviewMusic();
     }
     change();
   });
-  $('scenes').onchange=()=>{
-    selected=Number($('scenes').value);fillScene();sendPreview();
-    if(music){TwigAudio.stop();music=false;$('testMusic').textContent='播放旋律';}
+  $('scenes').onchange=()=>switchScene(Number($('scenes').value));
+  $('localMusic').onchange=()=>{
+    const file=$('localMusic').files[0];
+    if(!file)return;
+    if(!file.type.startsWith('audio/')&&!/\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(file.name)){
+      $('audioStatus').textContent='請選擇 MP3、M4A 等音檔。';return;
+    }
+    stopPreviewMusic();
+    const id=draft.scenes[selected].id;
+    const previous=localMusic.get(id);
+    if(previous)URL.revokeObjectURL(previous.url);
+    localMusic.set(id,{url:URL.createObjectURL(file),name:file.name});
+    fillScene();sendPreview();
+    $('audioStatus').textContent='音檔已準備好，只在這次後台試聽。';
+  };
+  $('clearLocalMusic').onclick=()=>{
+    stopPreviewMusic();
+    const id=draft.scenes[selected].id;
+    URL.revokeObjectURL(localMusic.get(id).url);
+    localMusic.delete(id);
+    fillScene();sendPreview();
+    $('audioStatus').textContent='已取消本機音檔。';
   };
   $('customPalette').onchange=()=>{
     draft.scenes[selected].palette=$('customPalette').checked?colors.map(field=>field.value):[];
@@ -160,10 +227,16 @@
   };
   $('sortM').onclick=()=>{draft.milestones.sort((a,b)=>a.at-b.at);rewardCards();change();};
   $('testMusic').onclick=async()=>{
-    if(music){TwigAudio.stop();music=false;$('testMusic').textContent='播放旋律';return;}
-    if(!await TwigAudio.resume()){$('audioStatus').textContent='音訊待啟動，請確認媒體音量後再試。';return;}
-    TwigAudio.music(draft.scenes[selected].track,draft.musicVolume);
-    music=true;$('testMusic').textContent='停止試聽';$('audioStatus').textContent='旋律試聽中，可同時點「試聽撿拾聲」比較音量。';
+    if(music){stopPreviewMusic();return;}
+    const scene=draft.scenes[selected];
+    const custom=localMusic.get(scene.id)?.url||settings.audioUrl(scene.musicUrl);
+    const external=custom?TwigAudio.music(scene.track,draft.musicVolume,custom):null;
+    const active=await TwigAudio.resume();
+    if(custom && !await external) {stopPreviewMusic();$('audioStatus').textContent='音檔無法播放，請檢查格式、網址或媒體音量。';return;}
+    if(!custom && !active){$('audioStatus').textContent='音訊待啟動，請確認媒體音量後再試。';return;}
+    if(!custom)TwigAudio.music(scene.track,draft.musicVolume);
+    music=true;$('testMusic').textContent='停止試聽';
+    $('audioStatus').textContent=custom?'自訂音檔試聽中。':'內建旋律試聽中。';
   };
   $('testSound').onclick=async()=>{
     if(await TwigAudio.resume())TwigAudio.pick(draft.scenes[selected].sound,draft.fxVolume);
@@ -222,7 +295,17 @@
     displayPublished();
     const stored=read(draftKey)??read('slow_pick_admin_draft_v5');
     if(stored?.scenes?.length&&stored.scenes.every(scene=>scene&&settings.tokens.includes(scene.id))) {
-      draft=stored.version>=2?stored:settings.normalize(stored);
+      draft=stored;
+      if(stored.version<3 && stored.version>=2 && Array.isArray(draft.milestones)) {
+        for(const milestone of draft.milestones){
+          const preset=TwigDefaults.milestones.find(item=>item.id===milestone.id);
+          if(preset?.sceneId && milestone.at===preset.at && milestone.sceneId===undefined)milestone.sceneId=preset.sceneId;
+        }
+        for(const preset of TwigDefaults.milestones.filter(item=>['snow','desert','moon','stars'].includes(item.sceneId))){
+          if(!draft.milestones.some(item=>item.id===preset.id)) draft.milestones.push({...preset});
+        }
+        draft.milestones.sort((a,b)=>a.at-b.at);
+      }
     }else draft=settings.normalize(live??TwigDefaults);
     try{fill();}
     catch{draft=settings.normalize(live??TwigDefaults);fill();}

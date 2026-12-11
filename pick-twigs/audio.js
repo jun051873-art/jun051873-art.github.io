@@ -20,6 +20,7 @@
     star:[2300,900,.24,.19,'sine',1.34], glass:[1620,570,.31,.32,'sine',1.67]
   };
   let context, master, effects, noiseBuffer, musicBus, playing, timer, next, beat, lastFx = -1;
+  let media, mediaSource, mediaAttempt;
 
   function init() {
     if (context) return;
@@ -115,6 +116,14 @@
     }
   }
   function stop() {
+    if(media) {
+      media.pause();
+      media.removeAttribute('src');
+      media.load();
+      media=null;
+      mediaSource='';
+      mediaAttempt=null;
+    }
     clearInterval(timer);
     playing = null;
     if (!musicBus) return;
@@ -123,7 +132,7 @@
     retiring.gain.setTargetAtTime(.0001, context.currentTime, .037);
     setTimeout(() => retiring.disconnect(), 240);
   }
-  function music(track, volume) {
+  function builtIn(track, volume) {
     if (context?.state !== 'running' || !tracks[track]) return;
     if (playing === track) return;
     stop();
@@ -135,6 +144,25 @@
     next = context.currentTime + .035;
     tick();
     timer = setInterval(tick, 85);
+  }
+  function music(track, volume, source='') {
+    if(!source) {builtIn(track,volume);return;}
+    if(mediaSource!==source) {
+      stop();
+      media=new Audio(source);
+      media.preload='none';
+      media.loop=true;
+      mediaSource=source;
+    }
+    media.volume=volume/100;
+    if(!media.paused || mediaAttempt) return mediaAttempt;
+    const playingMedia=media;
+    mediaAttempt=playingMedia.play().then(()=>true,()=>{
+      if(media!==playingMedia)return false;
+      if(playingMedia.error){stop();builtIn(track,volume);}
+      return false;
+    }).finally(()=>{if(media===playingMedia)mediaAttempt=null;});
+    return mediaAttempt;
   }
   function pause() {
     stop();

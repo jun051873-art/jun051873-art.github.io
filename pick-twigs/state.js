@@ -86,21 +86,5 @@
     }
     state.visits = Math.max(state.visits, incoming.visits);
   }
-  function importSave(raw, state, config) {
-    if (raw?.format !== 'pick-twigs-save' || raw.version !== 1 || !Number.isSafeInteger(raw.total) || raw.total < 0) {
-      throw Error('這不是可用的《撿樹枝》玩家備份');
-    }
-    const incoming = clean(raw, config);
-    merge(state, incoming);
-    for (const scene of tokens) {
-      const entry = incoming.ground[scene];
-      if (entry && (!state.ground[scene] || entry.at >= state.ground[scene].at)) state.ground[scene] = entry;
-    }
-    state.scene = incoming.scene;
-    state.fx = incoming.fx;
-    state.music = incoming.music;
-    unlock(state, config);
-    if (!state.unlocked.includes(state.scene)) state.scene = 'forest';
-  }
-  window.TwigState = {key, clean, load, read, merge, unlock, importSave};
+  window.TwigState = {key, clean, load, read, merge, unlock};
 })();

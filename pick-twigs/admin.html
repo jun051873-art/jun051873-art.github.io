@@ -7,16 +7,22 @@
   <meta name="robots" content="noindex">
   <title>撿樹枝｜管理工作室</title>
   <link rel="icon" href="icon.png">
-  <link rel="stylesheet" href="admin.css?v=6">
-  <script defer src="defaults.js?v=6"></script>
-  <script defer src="settings.js?v=6"></script>
-  <script defer src="audio.js?v=6"></script>
-  <script defer src="admin.js?v=6"></script>
+  <link rel="stylesheet" href="admin.css?v=8">
+  <script defer src="defaults.js?v=8"></script>
+  <script defer src="settings.js?v=8"></script>
+  <script defer src="audio.js?v=8"></script>
+  <script defer src="admin.js?v=8"></script>
 </head>
 <body>
   <header>
     <h1>撿樹枝 · 管理工作室</h1>
     <p id="published">正在讀取正式版設定</p>
+    <nav class="admin-nav" aria-label="管理項目">
+      <a href="#sceneOverview">十個關卡</a>
+      <a href="#collectionEditor">成就與收藏</a>
+      <a href="#previewBox">試玩</a>
+      <a href="#release">發布</a>
+    </nav>
   </header>
   <main class="layout">
     <div class="editing">
@@ -33,8 +39,18 @@
           <label class="check"><input type="checkbox" data-root="soundDefault">新玩家預設開音效</label>
         </div>
       </section>
-      <section class="box">
-        <h2>場景</h2>
+      <section class="box" id="sceneOverview">
+        <h2>十個關卡</h2>
+        <div class="overview-scroll">
+          <table class="scene-overview">
+            <caption class="sr-only">場景、門檻、撿拾物、配樂與對應成就</caption>
+            <thead><tr><th scope="col">場景</th><th scope="col">門檻</th><th scope="col">撿拾物</th><th scope="col">配樂</th><th scope="col">同時達成</th></tr></thead>
+            <tbody id="overviewRows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="box" id="sceneEditor">
+        <h2>編輯場景</h2>
         <label>編輯場景<select id="scenes"></select></label>
         <div class="fields">
           <label>場景名稱<input data-scene="name" maxlength="80"></label>
@@ -64,6 +80,18 @@
           <button id="testMusic" type="button">播放旋律</button>
           <button id="testSound" type="button">試聽撿拾聲</button>
         </div>
+        <fieldset>
+          <legend>自訂配樂</legend>
+          <label>自己的音檔，只在這個頁面試聽
+            <input id="localMusic" type="file" accept="audio/*,.mp3,.m4a">
+          </label>
+          <p id="localTrackName"></p>
+          <button id="clearLocalMusic" type="button" hidden>取消本機試聽音檔</button>
+          <label>正式版配樂的音檔網址（選填）
+            <input data-scene="musicUrl" inputmode="url" maxlength="1000" placeholder="https://…/music.mp3">
+          </label>
+          <p>填可直接播放的 HTTPS 音檔網址，發布後才會用於客人版。留空會用內建旋律。</p>
+        </fieldset>
         <p id="audioStatus" role="status"></p>
       </section>
       <details class="box" id="collectionEditor">

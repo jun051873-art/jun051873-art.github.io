@@ -18,6 +18,17 @@
   const id = value => typeof value === 'string' && /^[a-z0-9-]{1,48}$/.test(value);
   const bool = (value, fallback) => typeof value === 'boolean' ? value : fallback;
   const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+  function audioUrl(value) {
+    if (typeof value !== 'string' || !value.trim() || value.length > 1000) return '';
+    try {
+      const source=value.trim();
+      const url=new URL(source,location.href);
+      if (!/\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(url.pathname)) return '';
+      if (/^\.\/music\/[a-z0-9._-]+$/i.test(source)) return source;
+      if (!source.startsWith('https://') || url.username || url.password) return '';
+      return url.href;
+    } catch { return ''; }
+  }
   function normalize(input = defaults) {
     if (!input || typeof input !== 'object' || !Array.isArray(input.scenes)) throw Error('設定檔格式不符');
     const scenes = defaults.scenes.map((base, index) => {
@@ -31,7 +42,7 @@
         palette: Array.isArray(raw.palette) && raw.palette.length === 3 && raw.palette.every(color) ? raw.palette : [],
         shape: option(raw.shape, materials, base.shape), size: number(raw.size, base.size, 18, 72),
         sound: option(raw.sound, materials, base.sound),
-        track: option(raw.track, tokens, base.track), music: text(raw.music, base.music),
+        track: option(raw.track, tokens, base.track), music: text(raw.music, base.music), musicUrl: audioUrl(raw.musicUrl),
         spawnSeconds: number(raw.spawnSeconds, null, 1, 600),
         maxGround: number(raw.maxGround, null, 1, 400)
       };
@@ -43,7 +54,9 @@
         const key = id(raw.id) ? raw.id : 'm-' + raw.at;
         if (seen.has(key)) return [];
         seen.add(key);
-        return [{id:key, at: raw.at, title:text(raw.title,'新里程碑') || '新里程碑',
+        const sceneId = scenes.find(scene => scene.id === raw.sceneId && scene.unlock > 0)?.id ?? '';
+        const at = sceneId ? scenes.find(scene => scene.id === sceneId).unlock : raw.at;
+        return [{id:key, at, sceneId, title:text(raw.title,'新里程碑') || '新里程碑',
           item:text(raw.item,'紀念品') || '紀念品', description:text(raw.description, '', 300)}];
       }).sort((a, b) => a.at - b.at);
     return {
@@ -80,5 +93,5 @@
     if (!file || file.size > 1024 * 1024) throw Error('請選擇小於 1 MB 的 JSON 備份');
     return JSON.parse(await file.text());
   }
-  window.TwigSettings = {normalize, published, download, readFile, palettes, tokens, materials, number, id, text};
+  window.TwigSettings = {normalize, published, download, readFile, palettes, tokens, materials, number, id, text, audioUrl};
 })();

@@ -44,3 +44,10 @@ footer .actions{margin-top:5px}
 .error{color:#8a4029}
 @media(max-width:740px){.layout{grid-template-columns:1fr}iframe{height:530px}}
 @media(max-width:360px){.fields,.reward-body{gap:0 8px}.actions{gap:5px}button,.actions a{padding-inline:9px}}
+
+.admin-nav{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}
+.overview-scroll{overflow-x:auto}
+.scene-overview{width:100%;border-collapse:collapse;font-size:.85rem;text-align:left}
+.scene-overview th,.scene-overview td{padding:8px 5px;border-bottom:1px solid #dce3d5;vertical-align:top}
+.scene-overview button{font:inherit;text-align:left;min-height:36px;padding:4px 6px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

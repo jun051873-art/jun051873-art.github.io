@@ -1,5 +1,5 @@
 window.TwigDefaults = {
-  "version": 2,
+  "version": 3,
   "gameTitle": "撿樹枝",
   "gameSubtitle": "今天，也沒有特別的事情。",
   "spawnSeconds": 9,
@@ -61,7 +61,8 @@ window.TwigDefaults = {
       "title": "第一段旅程",
       "item": "森林紀念章",
       "description": "在森林裡撿了這麼多。",
-      "id": "m-10000"
+      "id": "m-10000",
+      "sceneId": "coast"
     },
     {
       "at": 15000,
@@ -75,21 +76,48 @@ window.TwigDefaults = {
       "title": "沿岸的時間",
       "item": "海風玻璃",
       "description": "浪一直都在。",
-      "id": "m-30000"
+      "id": "m-30000",
+      "sceneId": "mountain"
     },
     {
       "at": 50000,
       "title": "很遠的地方",
       "item": "遠山石片",
       "description": "慢慢地走，也會抵達。",
-      "id": "m-50000"
+      "id": "m-50000",
+      "sceneId": "garden"
+    },
+    {
+      "at": 70000,
+      "title": "雪地的第一步",
+      "item": "霜白松果",
+      "description": "在安靜的雪地留下一串腳印。",
+      "id": "m-70000",
+      "sceneId": "snow"
     },
     {
       "at": 100000,
       "title": "十萬次日常",
       "item": "天空結晶",
       "description": "恭喜你，還有東西能撿。",
-      "id": "m-100000"
+      "id": "m-100000",
+      "sceneId": "sky"
+    },
+    {
+      "at": 150000,
+      "title": "沙丘上的晚風",
+      "item": "暖陽礫石",
+      "description": "把沙丘的金色留在手心。",
+      "id": "m-150000",
+      "sceneId": "desert"
+    },
+    {
+      "at": 200000,
+      "title": "踏上月面",
+      "item": "月岩徽章",
+      "description": "靜下來，聽聽月球上的腳步。",
+      "id": "m-200000",
+      "sceneId": "moon"
     },
     {
       "at": 230000,
@@ -99,11 +127,20 @@ window.TwigDefaults = {
       "id": "m-230000"
     },
     {
+      "at": 250000,
+      "title": "走過星塵",
+      "item": "星光瓶",
+      "description": "收進一點走廊裡的星光。",
+      "id": "m-250000",
+      "sceneId": "stars"
+    },
+    {
       "at": 300000,
       "title": "旅行的收藏家",
       "item": "宇宙小盒子",
       "description": "你可以繼續撿。沒有終點。",
-      "id": "m-300000"
+      "id": "m-300000",
+      "sceneId": "cosmos"
     }
   ],
   "scenes": [
@@ -278,7 +315,7 @@ window.TwigDefaults = {
       "palette": []
     }
   ],
-  "releasedAt": "2026-12-09",
+  "releasedAt": "2026-12-11",
   "musicVolume": 55,
   "fxVolume": 82
 };

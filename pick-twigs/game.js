@@ -29,7 +29,7 @@
   const settings = TwigSettings;
   let config,state,scene,width,height,weather='微風',weatherIndex=0;
   let objects=[], particles=[], groundCount=0, groundDirty=true, lastFrame=0, lastDraw=0, fieldTop=0,fieldBottom=0;
-  let hintTimer, storageFailed=false, previousFocus, pointer, initialized=false, musicRevision=0, musicArmed=false;
+  let previewMusic='', hintTimer, storageFailed=false, previousFocus, pointer, initialized=false, musicRevision=0, musicArmed=false;
 
   function node(tag, value, className) {
     const element = document.createElement(tag);
@@ -60,7 +60,7 @@
     refreshStoredProgress();
     try { localStorage.setItem(TwigState.key,JSON.stringify(state)); }
     catch {
-      if (!storageFailed) note('瀏覽器無法儲存紀錄，可從「⋯」下載備份。');
+      if (!storageFailed) note('LINE 瀏覽器暫時無法儲存紀錄。');
       storageFailed=true;
     }
   }
@@ -133,17 +133,19 @@
     const existing=Math.min(max,state.ground[id].count);
     for(let i=0;i<existing;i++) addObject();
     spawn();
-    if(state.music && TwigAudio.running()) TwigAudio.music(scene.track,config.musicVolume);
+    if(state.music && TwigAudio.running()) TwigAudio.music(scene.track,config.musicVolume,previewMusic||scene.musicUrl);
     update();
   }
   async function activateAudio(withEffect=false) {
     if (!state.music && !(withEffect && state.fx)) return;
     const revision=musicRevision, sound=scene.sound;
     musicArmed=false;
+    const custom=state.music&&(previewMusic||scene.musicUrl);
+    if(custom)TwigAudio.music(scene.track,config.musicVolume,custom);
     const active=await TwigAudio.resume();
     if(document.hidden || revision!==musicRevision) return;
     if(active) {
-      if(state.music) TwigAudio.music(scene.track,config.musicVolume);
+      if(state.music&&!custom) TwigAudio.music(scene.track,config.musicVolume);
       if(withEffect && state.fx) TwigAudio.pick(sound,config.fxVolume);
     }
     update();
@@ -168,12 +170,8 @@
       if(scene.id==='forest') state.woodlandPicks++;
       const previously=state.unlocked.length;
       const earned=TwigState.unlock(state,config);
-      if(earned.length) {
-        const latest=earned[earned.length-1];
-        const reward='收藏冊新增 · '+earned.map(item=>item.item).join('、');
-        note([latest.description||latest.title,reward].join('\n'),5700);
-      }
-      else if(state.unlocked.length>previously) note('場景已解鎖 · '+config.scenes.find(item=>item.id===state.unlocked[state.unlocked.length-1]).name);
+      const worlds=state.unlocked.slice(previously).map(id=>config.scenes.find(item=>item.id===id));
+      if(earned.length||worlds.length) achievement(earned,worlds);
       else if(state.total===1) note('拾起了第一個'+scene.object+'。');
       else if(state.total%50===0 && scene.message) note(scene.message);
       else if(scene.id==='forest' && state.woodlandPicks===12) note('林間小路已開放，可從「場景」前往下一片林地。');
@@ -209,7 +207,7 @@
     else if(state.music && !TwigAudio.running()) void activateAudio();
   });
   canvas.addEventListener('keydown',event=>{
-    if(!initialized || ![' ','Enter'].includes(event.key) || event.repeat) return;
+    if(!initialized || $('modal').classList.contains('open') || ![' ','Enter'].includes(event.key) || event.repeat) return;
     event.preventDefault();
     const object=objects.find(item=>!item.picked);
     if(object) pickup(object,object.x,object.y);
@@ -252,7 +250,7 @@
     if(!$('modal').classList.contains('open')) return;
     if(event.key==='Escape') close();
     if(event.key!=='Tab') return;
-    const focusable=[...$('modalBox').querySelectorAll('button:not(:disabled),input:not([hidden])')];
+    const focusable=[...$('modalBox').querySelectorAll('button:not(:disabled),a[href]')];
     const first=focusable[0],last=focusable[focusable.length-1];
     if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
@@ -293,34 +291,46 @@
       const copy=node('div');
       copy.append(node('strong',details.item),node('p',details.title+' · '+fmt(details.at)+' 次'),
         node('p',award?details.description:'尚未獲得'+(details.description?' · '+details.description:'')));
+      if(award && !preview)copy.append(button('查看成就',()=>{
+        const world=config.scenes.find(item=>item.id===milestone.sceneId);
+        achievement([{...award,at:award.at??milestone.at}],world?[world]:[]);
+      },'compact-action'));
       row.append(node('div',award?'✧':'○','symbol'),copy);listing.append(row);
     }
     dialog('收藏冊',[node('p','已收藏 '+fmt(Object.keys(state.earned).length)+' 件'),listing]);
   };
+  function achievement(rewards,worlds) {
+    const content=[node('p','累積撿拾 '+fmt(state.total)+' 次')];
+    const sharing=['我在專屬空間《撿樹枝》累積撿拾了 '+fmt(state.total)+' 次！'];
+    if(worlds.length){
+      const names=worlds.map(item=>item.name).join('、');
+      content.push(node('p','解鎖場景 · '+names));
+      sharing.push('解鎖場景：'+names);
+    }
+    for(const reward of rewards){
+      const card=node('div',undefined,'reward-summary');
+      card.append(node('strong',reward.title),node('p','門檻 '+fmt(reward.at)+' 次 · 收藏「'+reward.item+'」'));
+      if(reward.description)card.append(node('p',reward.description));
+      content.push(card);
+      sharing.push('成就：'+reward.title+'（'+fmt(reward.at)+' 次）','收藏：'+reward.item);
+    }
+    const share=node('a','傳給專屬空間 LINE','achievement-share');
+    share.href='https://line.me/R/oaMessage/%40aks3101u/?'+encodeURIComponent(sharing.join('\n'));
+    content.push(share,node('p','在 LINE 聊天室按送出，就能讓專屬空間看到你的成就。'));
+    dialog(rewards.length?'達成成就':'新場景解鎖',content);
+  }
   $('backup').onclick=()=>{
     if(!initialized) return;
-    const help=node('p','遊玩紀錄存在這台裝置的 LINE 瀏覽器。下次請從同一個圖文選單進入。');
-    if (preview) { dialog('草稿試玩',[node('p','試玩區獨立運作，正式遊玩紀錄可從客人入口備份。')]);return; }
-    const status=node('p',storageFailed?'目前瀏覽器儲存失敗。':'');
-    status.setAttribute('role','status');
-    const input=node('input');input.type='file';input.accept='.json,application/json';input.hidden=true;
-    const actions=node('div',undefined,'grid');
-    actions.append(button('下載遊玩紀錄',()=>{
-      refreshStoredProgress();settings.download('pick-twigs-save.json',state);status.textContent='遊玩紀錄已匯出。';
-    }),button('匯入遊玩紀錄',()=>input.click()));
-    input.onchange=async()=>{
-      try {
-        const source=await settings.readFile(input.files[0]);
-        refreshStoredProgress();
-        TwigState.importSave(source,state,config);
-        if(!state.music) {musicRevision++;TwigAudio.stop();}
-        musicArmed=state.music && !TwigAudio.running();
-        enter(state.scene);save();
-        status.textContent='備份已合併，累積總數採用較高的紀錄。';
-      } catch(error){status.textContent=error.message;}
-      finally{input.value='';}
-    };
-    dialog('遊玩紀錄與備份',[help,actions,input,status]);
+    if(preview){dialog('草稿試玩',[node('p','試玩不會改動玩家的正式進度。')]);return;}
+    const next=config.scenes.filter(item=>!state.unlocked.includes(item.id)).sort((a,b)=>a.unlock-b.unlock)[0];
+    const goal=config.milestones.find(item=>!state.earned[item.id] && item.at>state.total);
+    const content=[
+      node('p','累積撿拾 '+fmt(state.total)+' 次 · 已解鎖 '+state.unlocked.length+'／'+config.scenes.length+' 個場景'),
+      node('p',next?'下一個場景 · '+next.name+'（還差 '+fmt(next.unlock-state.total)+' 次）':'所有場景皆已解鎖'),
+      node('p',goal?'下一個成就 · '+goal.title+'（還差 '+fmt(goal.at-state.total)+' 次）':'所有成就皆已達成'),
+      node('p',storageFailed?'LINE 瀏覽器暫時無法儲存紀錄。':'遊玩紀錄留在這台裝置的 LINE 瀏覽器。')
+    ];
+    dialog('遊玩進度',content);
   };
   function draw(now) {
     requestAnimationFrame(draw);
@@ -390,13 +400,20 @@
   window.addEventListener('message',event=>{
     if(!preview || event.source!==parent || event.origin!==location.origin || event.data?.type!=='twig-preview')return;
     const next=settings.normalize(event.data.config);
+    const incoming=event.data.previewMusic;
+    const previousMusic=previewMusic;
+    previewMusic=typeof incoming==='string' && incoming.startsWith('blob:'+location.origin+'/') ? incoming : '';
     const sceneId=settings.tokens.includes(event.data.scene)?event.data.scene:'forest';
     if(!initialized){boot(next,sceneId);return;}
     const oldScene=scene;
     const updated=next.scenes.find(item=>item.id===sceneId);
     config=next;
     if(sceneId!==oldScene.id || JSON.stringify(oldScene)!==JSON.stringify(updated)) enter(sceneId);
-    else {scene=updated;update();}
+    else {
+      scene=updated;
+      if(previousMusic!==previewMusic && state.music && TwigAudio.running())TwigAudio.music(scene.track,config.musicVolume,previewMusic||scene.musicUrl);
+      update();
+    }
   });
   if(preview && parent!==window) parent.postMessage({type:'twig-preview-ready'},location.origin);
   else settings.published().catch(()=>settings.normalize()).then(current=>boot(current,preview?
