@@ -1,7 +1,9 @@
 (() => {
   'use strict';
   const params = new URLSearchParams(location.search);
-  const preview = params.get('preview') === '1';
+  const web = document.body.dataset.playMode === 'web';
+  const preview = !web && params.get('preview') === '1';
+  const saveLocation = web ? '瀏覽器' : 'LINE 瀏覽器';
   function isAdminPreview() {
     if (!preview || parent === window) return false;
     try {
@@ -9,7 +11,7 @@
       return parent.location.origin === admin.origin && parent.location.pathname === admin.pathname;
     } catch { return false; }
   }
-  if (!/(?:^|\s)Line\/\d/i.test(navigator.userAgent) && !isAdminPreview()) {
+  if (!web && !/(?:^|\s)Line\/\d/i.test(navigator.userAgent) && !isAdminPreview()) {
     document.body.dataset.lineAccess = 'blocked';
     document.getElementById('lineEntry').hidden = false;
     return;
@@ -60,7 +62,7 @@
     refreshStoredProgress();
     try { localStorage.setItem(TwigState.key,JSON.stringify(state)); }
     catch {
-      if (!storageFailed) note('LINE 瀏覽器暫時無法儲存紀錄。');
+      if (!storageFailed) note(saveLocation+'暫時無法儲存紀錄。');
       storageFailed=true;
     }
   }
@@ -314,9 +316,11 @@
       content.push(card);
       sharing.push('成就：'+reward.title+'（'+fmt(reward.at)+' 次）','收藏：'+reward.item);
     }
-    const share=node('a','傳給專屬空間 LINE','achievement-share');
-    share.href='https://line.me/R/oaMessage/%40aks3101u/?'+encodeURIComponent(sharing.join('\n'));
-    content.push(share,node('p','在 LINE 聊天室按送出，就能讓專屬空間看到你的成就。'));
+    if (!web) {
+      const share=node('a','傳給專屬空間 LINE','achievement-share');
+      share.href='https://line.me/R/oaMessage/%40aks3101u/?'+encodeURIComponent(sharing.join('\n'));
+      content.push(share,node('p','在 LINE 聊天室按送出，就能讓專屬空間看到你的成就。'));
+    }
     dialog(rewards.length?'達成成就':'新場景解鎖',content);
   }
   $('backup').onclick=()=>{
@@ -328,7 +332,7 @@
       node('p','累積撿拾 '+fmt(state.total)+' 次 · 已解鎖 '+state.unlocked.length+'／'+config.scenes.length+' 個場景'),
       node('p',next?'下一個場景 · '+next.name+'（還差 '+fmt(next.unlock-state.total)+' 次）':'所有場景皆已解鎖'),
       node('p',goal?'下一個成就 · '+goal.title+'（還差 '+fmt(goal.at-state.total)+' 次）':'所有成就皆已達成'),
-      node('p',storageFailed?'LINE 瀏覽器暫時無法儲存紀錄。':'遊玩紀錄留在這台裝置的 LINE 瀏覽器。')
+      node('p',storageFailed ? saveLocation+'暫時無法儲存紀錄。' : '遊玩紀錄留在這台裝置的'+saveLocation+'。')
     ];
     dialog('遊玩進度',content);
   };

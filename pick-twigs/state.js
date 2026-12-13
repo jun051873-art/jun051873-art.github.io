@@ -1,6 +1,7 @@
 (() => {
   const {id, number, tokens, text} = TwigSettings;
-  const key = 'slow_pick_v6';
+  const web = document.body.dataset.playMode === 'web';
+  const key = web ? 'pick_twigs_web_v1' : 'slow_pick_v6';
   const count = (value, fallback = 0) => number(Number(value ?? fallback), fallback);
   const time = value => Math.min(Date.now(), count(value, Date.now()));
   function clean(raw, config) {
@@ -51,12 +52,14 @@
   }
   function load(config) {
     const current = read(key);
-    const v5 = read('slow_pick_v5');
-    const v4 = read('twig_forest_v4');
     let state;
     if (current?.format === 'pick-twigs-save' && current.version === 1) {
       state = clean(current, config);
+    } else if (web) {
+      state = clean({}, config);
     } else {
+      const v5 = read('slow_pick_v5');
+      const v4 = read('twig_forest_v4');
       const earlyCount = count(read('twig_game_count_v1'));
       const index = count(v5?.sceneIdx);
       const active = tokens[index] || 'forest';

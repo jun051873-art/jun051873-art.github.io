@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#334b41">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="撿樹枝">
+  <title>撿樹枝</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="play/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="play/icon-192.png">
+  <link rel="manifest" href="play/web.webmanifest">
+  <link rel="stylesheet" href="style.css?v=9">
+  <script defer src="defaults.js?v=9"></script>
+  <script defer src="settings.js?v=9"></script>
+  <script defer src="state.js?v=10"></script>
+  <script defer src="audio.js?v=9"></script>
+  <script defer src="art.js?v=9"></script>
+  <script defer src="game.js?v=10"></script>
+</head>
+<body class="game" data-play-mode="web">
+  <div id="playArea" hidden>
+    <canvas id="world" tabindex="0" aria-label="撿拾區。也可以按空白鍵拾起一個物品"></canvas>
+    <div id="vignette"></div>
+    <header class="top">
+      <h1 id="title" class="title">撿樹枝</h1>
+      <p id="subtitle" class="tagline">留一點時間，慢慢拾起眼前的風景。</p>
+      <div id="place" class="place"></div>
+      <span id="previewFlag" hidden>草稿試玩</span>
+    </header>
+    <div id="hint" class="hint" role="status"></div>
+    <footer class="bottom">
+      <div id="count" class="count">0</div>
+      <div id="unit" class="unit"></div>
+      <div id="ground" class="ground"></div>
+      <nav class="buttons" aria-label="遊戲操作">
+        <button id="music" class="chip" aria-pressed="false">♫ 音樂關</button>
+        <button id="fx" class="chip" aria-pressed="true">◖ 音效開</button>
+        <button id="scenes" class="chip">場景</button>
+        <button id="collection" class="chip">收藏</button>
+        <button id="backup" class="chip icon" aria-label="查看遊玩進度">⋯</button>
+      </nav>
+    </footer>
+    <div id="modal" class="modal-layer">
+      <section id="modalBox" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></section>
+    </div>
+  </div>
+  <noscript>請啟用 JavaScript 後重新開啟遊戲。</noscript>
+</body>
+</html>
