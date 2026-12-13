@@ -32,6 +32,7 @@
   let config,state,scene,width,height,sceneStart;
   let objects=[], particles=[], groundCount=0, groundDirty=true, lastFrame=0, lastDraw=0, fieldTop=0,fieldBottom=0;
   let previewMusic='', hintTimer, storageFailed=false, previousFocus, pointer, initialized=false, musicRevision=0, musicArmed=false;
+  let audioUsed=false, restoreFrame=null;
 
   function node(tag, value, className) {
     const element = document.createElement(tag);
@@ -138,13 +139,15 @@
     if(state.music && TwigAudio.running()) TwigAudio.music(scene.track,config.musicVolume,previewMusic||scene.musicUrl);
     update();
   }
-  async function activateAudio(withEffect=false,variant=0) {
-    if (!state.music && !(withEffect && state.fx)) return;
+  async function activateAudio(withEffect=false,variant=0,gesture=true) {
+    if (document.hidden || (!state.music && !state.fx)) return;
     const revision=musicRevision, sound=scene.sound;
-    musicArmed=false;
+    audioUsed=true;
+    if (gesture) musicArmed=false;
     const custom=state.music&&(previewMusic||scene.musicUrl);
+    const resuming=TwigAudio.resume({gesture});
     if(custom)TwigAudio.music(scene.track,config.musicVolume,custom);
-    const active=await TwigAudio.resume();
+    const active=await resuming;
     if(document.hidden || revision!==musicRevision) return;
     if(active) {
       if(state.music&&!custom) TwigAudio.music(scene.track,config.musicVolume);
@@ -206,7 +209,7 @@
     if(Math.hypot(event.clientX-start.x,event.clientY-start.y)>14) return;
     const object=hit(event.clientX,event.clientY);
     if(object) pickup(object,event.clientX,event.clientY);
-    else if(state.music && !TwigAudio.running()) void activateAudio();
+    else if((state.music || state.fx) && !TwigAudio.running()) void activateAudio();
   });
   canvas.addEventListener('keydown',event=>{
     if(!initialized || $('modal').classList.contains('open') || ![' ','Enter'].includes(event.key) || event.repeat) return;
@@ -384,16 +387,32 @@
     },1000);
   }
   addEventListener('resize',()=>{if(initialized)fit();});
-  addEventListener('pagehide',save);
+  function pauseAudio() {
+    if (restoreFrame !== null) cancelAnimationFrame(restoreFrame);
+    restoreFrame=null;
+    pointer=null;
+    musicRevision++;
+    TwigAudio.pause();
+  }
+  function restoreAudio() {
+    if (!initialized || !audioUsed || document.hidden || restoreFrame !== null) return;
+    restoreFrame=requestAnimationFrame(()=>{
+      restoreFrame=null;
+      void activateAudio(false,0,false);
+    });
+  }
+  addEventListener('pagehide',()=>{save();pauseAudio();});
+  addEventListener('pageshow',restoreAudio);
+  addEventListener('focus',restoreAudio);
   addEventListener('storage',event=>{
     if(!initialized || preview || event.key!==TwigState.key) return;
     refreshStoredProgress();update();
   });
   document.addEventListener('visibilitychange',()=>{
     if(!initialized)return;
-    if(document.hidden){save();musicRevision++;TwigAudio.pause();return;}
+    if(document.hidden){save();pauseAudio();return;}
     refreshStoredProgress();spawn();update();save();
-    if(state.music) void activateAudio();
+    restoreAudio();
   });
   window.addEventListener('message',event=>{
     if(!preview || event.source!==parent || event.origin!==location.origin || event.data?.type!=='twig-preview')return;

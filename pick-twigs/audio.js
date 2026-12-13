@@ -37,7 +37,7 @@
     star:[2300,900,.24,.19,'sine',1.34], glass:[1620,570,.31,.32,'sine',1.67]
   };
   let context, master, effects, noiseBuffer, musicBus, playing, timer, next, beat, lastFx = -1;
-  let media, mediaSource, mediaAttempt;
+  let media, mediaSource, mediaAttempt, resumeFailed;
 
   function init() {
     if (context) return;
@@ -59,16 +59,28 @@
     primer.connect(context.destination);
     primer.start();
   }
-  async function resume() {
+  async function resume({gesture = true} = {}) {
     try {
+      if (context?.state === 'closed' ||
+          (gesture && context && context.state !== 'running' && (resumeFailed || context.state === 'interrupted'))) {
+        const previous = context;
+        stop();
+        context = null;
+        resumeFailed = false;
+        lastFx = -1;
+        if (previous.state !== 'closed') previous.close().catch(() => {});
+      }
       init();
-      if (context.state !== 'running') {
+      const activeContext = context;
+      if (activeContext.state !== 'running') {
         let timeout;
         try {
-          await Promise.race([context.resume(), new Promise(resolve => { timeout = setTimeout(resolve, 700); })]);
+          await Promise.race([activeContext.resume().catch(() => {}), new Promise(resolve => { timeout = setTimeout(resolve, 700); })]);
         } finally { clearTimeout(timeout); }
       }
-      return context.state === 'running';
+      if (context !== activeContext) return false;
+      resumeFailed = activeContext.state !== 'running';
+      return !resumeFailed;
     } catch { return false; }
   }
   function voice(bus, t, hz, duration, gain, type = 'sine', attack = .025, end = hz) {
@@ -197,8 +209,8 @@
     return mediaAttempt;
   }
   function pause() {
+    // Leave WebKit in charge of suspending the context during an app switch.
     stop();
-    if (context?.state === 'running') context.suspend().catch(() => {});
   }
   window.TwigAudio = {resume, music, pick, stop, pause, duration, running:() => context?.state === 'running'};
 })();
