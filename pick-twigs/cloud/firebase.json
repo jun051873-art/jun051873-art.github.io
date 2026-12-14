@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "source": "functions",
+    "ignore": ["node_modules", ".git", ".env*", ".secret*", "*.test.js", "firebase-debug.log"]
+  },
+  "firestore": {"rules": "firestore.rules"}
+}

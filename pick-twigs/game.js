@@ -29,6 +29,7 @@
   const woodland = ['林間空地','潮濕小徑','石頭溪畔','蕨葉林地','樹影深處','老樹旁邊'];
   const symbols = {wood:'✣',shell:'◒',stone:'◆',leaf:'❧',cone:'✺',chime:'⟡',pebble:'◇',space:'☾',star:'✦',glass:'✧'};
   const settings = TwigSettings;
+  const activity = !web && !preview ? window.TwigPlayerActivity : null;
   let config,state,scene,width,height,sceneStart;
   let objects=[], particles=[], groundCount=0, groundDirty=true, lastFrame=0, lastDraw=0, fieldTop=0,fieldBottom=0;
   let previewMusic='', hintTimer, storageFailed=false, previousFocus, pointer, initialized=false, musicRevision=0, musicArmed=false;
@@ -157,6 +158,7 @@
     return active;
   }
   function pickup(object,x,y) {
+    activity?.record('start');
     object.picked=true;groundCount--;groundDirty=true;
     state.ground[scene.id].count=groundCount;
     const [drift,lift]=TwigArt.motion[scene.shape];
@@ -286,6 +288,7 @@
   };
   $('collection').onclick=()=>{
     if(!initialized) return;
+    activity?.record('collection');
     const listing=node('div');
     const items=[...config.milestones,...Object.entries(state.earned)
       .filter(([id])=>!config.milestones.some(item=>item.id===id))
@@ -337,6 +340,7 @@
       node('p',goal?'下一個成就 · '+goal.title+'（還差 '+fmt(goal.at-state.total)+' 次）':'所有成就皆已達成'),
       node('p',storageFailed ? saveLocation+'暫時無法儲存紀錄。' : '遊玩紀錄留在這台裝置的'+saveLocation+'。')
     ];
+    if(activity) content.push(button('活動隱私',()=>activity.privacy(dialog,node,button),'compact-action'));
     dialog('遊玩進度',content);
   };
   function draw(now) {
@@ -380,6 +384,7 @@
     $('previewFlag').hidden=!preview;
     enter(initial||state.scene);
     save();
+    if(activity?.firstOpen() && /(?:^|\s)Line\/\d/i.test(navigator.userAgent)) activity.privacy(dialog,node,button);
     requestAnimationFrame(draw);
     setInterval(()=>{
       if(document.hidden)return;
