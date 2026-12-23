@@ -30,6 +30,7 @@
   const symbols = {wood:'✣',shell:'◒',stone:'◆',leaf:'❧',cone:'✺',chime:'⟡',pebble:'◇',space:'☾',star:'✦',glass:'✧'};
   const settings = TwigSettings;
   const activity = !web && !preview ? window.TwigPlayerActivity : null;
+  const presence = preview || parent!==window ? null : window.TwigPresence;
   let config,state,scene,width,height,sceneStart;
   let objects=[], particles=[], groundCount=0, groundDirty=true, lastFrame=0, lastDraw=0, fieldTop=0,fieldBottom=0;
   let previewMusic='', hintTimer, storageFailed=false, previousFocus, pointer, initialized=false, musicRevision=0, musicArmed=false;
@@ -241,9 +242,13 @@
   };
   function close() {
     $('modal').classList.remove('open');
+    presence?.show('play');
     previousFocus?.focus();
   }
+  const dialogFeatures={'場景':'scenes','收藏冊':'collection','達成成就':'achievement',
+    '新場景解鎖':'achievement','遊玩進度':'settings','活動隱私':'settings'};
   function dialog(title,content) {
+    presence?.show(dialogFeatures[title] || 'play');
     if (!$('modal').classList.contains('open')) previousFocus=document.activeElement;
     const heading=node('h2',title);heading.id='modalTitle';
     const dismiss=button('回到遊戲',close,'close');
@@ -340,7 +345,7 @@
       node('p',goal?'下一個成就 · '+goal.title+'（還差 '+fmt(goal.at-state.total)+' 次）':'所有成就皆已達成'),
       node('p',storageFailed ? saveLocation+'暫時無法儲存紀錄。' : '遊玩紀錄留在這台裝置的'+saveLocation+'。')
     ];
-    if(activity) content.push(button('活動隱私',()=>activity.privacy(dialog,node,button),'compact-action'));
+    if(activity) content.push(button('活動隱私',()=>activity.privacy(dialog,node,button,close),'compact-action'));
     dialog('遊玩進度',content);
   };
   function draw(now) {
@@ -384,7 +389,8 @@
     $('previewFlag').hidden=!preview;
     enter(initial||state.scene);
     save();
-    if(activity?.firstOpen() && /(?:^|\s)Line\/\d/i.test(navigator.userAgent)) activity.privacy(dialog,node,button);
+    if(activity?.firstOpen() && /(?:^|\s)Line\/\d/i.test(navigator.userAgent)) activity.privacy(dialog,node,button,close);
+    presence?.start();
     requestAnimationFrame(draw);
     setInterval(()=>{
       if(document.hidden)return;

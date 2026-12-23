@@ -12,6 +12,7 @@
   function store(value) {
     choice = value;
     try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+    window.TwigPresence?.preferenceChanged();
   }
 
   function record(event) {
@@ -33,7 +34,7 @@
     });
   }
 
-  function privacy(dialog, node, button) {
+  function privacy(dialog, node, button, close) {
     const status = node('p',undefined);
     status.setAttribute('role','status');
     const named = button('同意顯示名稱',()=>change(true),'compact-action');
@@ -67,6 +68,7 @@
           }
           store({anonymous:true});
         }
+        if (status.isConnected) close();
       } catch (error) {
         updating=false;
         update();
@@ -84,10 +86,10 @@
     }
     update();
     dialog('活動隱私',[
-      node('p','如果你同意，店家可以在管理後台看到你的 LINE 顯示名稱，以及你最近何時開始遊玩或查看收藏。你也可以匿名繼續。'),
+      node('p','如果你同意，店家可以在管理後台看到你的 LINE 顯示名稱，以及你最近何時開始遊玩或查看收藏。你也可以匿名繼續。即時使用統計只顯示分頁數與正在使用的功能。'),
       named, anonymous, status
     ]);
   }
 
-  window.TwigPlayerActivity={record,privacy,firstOpen:() => !choice};
+  window.TwigPlayerActivity={record,privacy,firstOpen:() => !choice, presenceGrant:() => choice?.pending ? undefined : choice?.grant};
 })();
