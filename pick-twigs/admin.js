@@ -334,3 +334,22 @@
   }
   load();
 })();
+
+function showStudioSection() {
+  const target = document.getElementById(location.hash.slice(1));
+  if (target instanceof HTMLDetailsElement) {
+    target.open = true;
+    target.scrollIntoView({block:'start'});
+  }
+  for (const link of document.querySelectorAll('.admin-nav a')) {
+    if (link.hash === location.hash) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+for (const link of document.querySelectorAll('.admin-nav a')) {
+  link.addEventListener('click',() => {
+    if (link.hash === location.hash) showStudioSection();
+  });
+}
+window.addEventListener('hashchange',showStudioSection);
+showStudioSection();

@@ -10,28 +10,31 @@
   <link rel="apple-touch-icon" sizes="180x180" href="admin-icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="admin-icon-192.png">
   <link rel="manifest" href="admin.webmanifest">
-  <link rel="stylesheet" href="admin.css?v=9">
+  <link rel="stylesheet" href="admin.css?v=10">
   <script defer src="defaults.js?v=9"></script>
   <script defer src="settings.js?v=9"></script>
   <script defer src="audio.js?v=11"></script>
-  <script defer src="admin.js?v=9"></script>
+  <script defer src="admin.js?v=10"></script>
 </head>
 <body>
-  <header>
-    <h1>撿樹枝 · 管理工作室</h1>
-    <p id="published">正在讀取正式版設定</p>
-    <nav class="admin-nav" aria-label="管理項目">
-      <a href="#sceneEditor">改場景</a>
-      <a href="#collectionEditor">成就與收藏</a>
-      <a href="#previewBox">試玩</a>
-      <a href="#release">發布</a>
-      <a href="https://pick-twigs-store.jun051873.chatgpt.site/">即時統計與最近活動</a>
-    </nav>
+  <header class="studio-header">
+    <div class="studio-heading">
+      <img src="admin-icon-192.png" width="52" height="52" alt="">
+      <div><h1>撿樹枝 · 管理工作室</h1><p id="published">正在讀取正式版設定</p></div>
+    </div>
+    <a class="data-link" href="https://pick-twigs-store.jun051873.chatgpt.site/">查看使用數據</a>
   </header>
+  <nav class="admin-nav" aria-label="管理項目">
+    <a href="#sceneEditor"><strong>場景與聲音</strong><span>場景、撿拾物、配樂</span></a>
+    <a href="#collectionEditor"><strong>成就與收藏</strong><span>里程碑、獎勵</span></a>
+    <a href="#gameSettings"><strong>遊戲設定</strong><span>名稱、音量、遊玩預設值</span></a>
+    <a href="#previewBox"><strong>試玩草稿</strong><span>從玩家角度檢查畫面</span></a>
+    <a href="#release"><strong>備份與發布</strong><span>備份、還原、正式版</span></a>
+  </nav>
   <main class="layout">
     <div class="editing">
       <section class="box" id="sceneEditor">
-        <h2>場景設定</h2>
+        <h2>場景與聲音</h2>
         <label class="scene-selector">選擇場景<select id="scenes"></select></label>
         <div class="fields">
           <label>場景名稱<input data-scene="name" maxlength="80"></label>
@@ -89,7 +92,7 @@
           </table>
         </div>
       </details>
-      <details class="box">
+      <details class="box" id="gameSettings">
         <summary>遊戲通用設定</summary>
         <div class="fields">
           <label>遊戲名稱<input data-root="gameTitle" maxlength="80"></label>
@@ -118,14 +121,17 @@
         <iframe id="preview" title="玩家端草稿即時試玩" src="./?preview=1" allow="autoplay"></iframe>
       </section>
       <section class="box" id="release">
-        <h2>草稿與正式發布</h2>
+        <h2>備份與正式發布</h2>
         <p>這個編輯頁可公開開啟，草稿留在這台裝置。正式發布由 GitHub 帳號的儲存庫權限驗證。</p>
-        <div class="actions">
+        <details class="fold">
+          <summary>備份、還原與讀取正式版</summary>
+          <div class="actions">
           <button id="download" type="button">下載草稿備份</button>
           <button id="restore" type="button">還原設定備份</button>
           <button id="reload" type="button">讀取正式版</button>
           <input id="restoreFile" type="file" accept=".json,application/json" hidden>
-        </div>
+          </div>
+        </details>
         <p>先產生發布設定，再到 GitHub 登入並提交 <code>config.json</code>。也可複製設定，直接貼進 GitHub 的編輯器。</p>
         <div class="actions">
           <button class="primary" id="prepare" type="button">產生發布設定</button>
@@ -137,8 +143,10 @@
           <a href="https://github.com/jun051873-art/jun051873-art.github.io/edit/main/pick-twigs/config.json" target="_blank" rel="noopener">前往 GitHub 編輯與發布</a>
           <a href="https://github.com/jun051873-art/jun051873-art.github.io/commits/main/pick-twigs/config.json" target="_blank" rel="noopener">查看正式提交紀錄</a>
         </p>
-        <h3>這台裝置的發布設定紀錄</h3>
-        <ol id="history"></ol>
+        <details class="fold">
+          <summary>這台裝置的發布設定紀錄</summary>
+          <ol id="history"></ol>
+        </details>
       </section>
     </aside>
     <footer>
